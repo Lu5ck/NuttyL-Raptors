@@ -1,0 +1,21 @@
+NuttyL Raptors Configurator
+
+This configurator includes code adapted from the NuttyB CE Configurator
+(https://github.com/nuttyb-community/nuttyb), Copyright 2025 Insider and the
+NuttyB CE contributors, licensed under the Apache License, Version 2.0. A copy
+of that license is in licenses/LICENSE-NuttyB-Configurator.md.
+
+Adapted parts, ported from TypeScript to plain JavaScript:
+- js/generator.js: lobby command templates, option-to-Lua mapping, TPL_
+  template filling, load priorities and slot packing
+- js/encode.js: Base64URL encoding of tweaks
+- js/config.js: map and start commands, the base lobby commands, load
+  priorities and option descriptions
+
+Changes from the original: wave selection replaces the challenge setting,
+the economy section has no evolving economy, presets are reduced to Normal,
+the Lua minifier is new (it never renames anything), and the Lua is loaded
+from the NuttyL-Raptors repository at run time.
+
+The rest of the configurator is licensed under the GNU Affero General Public
+License, version 3, in LICENSE.

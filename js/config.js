@@ -1,0 +1,466 @@
+// What the configurator offers, and which lobby commands and Lua files each
+// choice produces. Lua paths are relative to the root of the main branch.
+
+export const REPOSITORY = 'Lu5ck/NuttyL-Raptors';
+export const DEFAULT_REF = 'main';
+export const PAGE_URL = 'https://lu5ck.github.io/NuttyL-Raptors/';
+
+/** Maximum length of one `!bset` command, prefix included */
+export const MAX_SLOT_SIZE = 16_000;
+/** tweakdefs, tweakdefs1 ... tweakdefs29, and the same for tweakunits */
+export const MAX_SLOTS_PER_TYPE = 30;
+/** Room kept for the command prefix, e.g. '!bset tweakunits29 ' */
+export const COMMAND_PREFIX_RESERVE = 20;
+
+// ── Choices ──────────────────────────────────────────────
+
+const STARTBOX_CENTRE =
+    'eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrAx0lCqVrAxqdcA8IwPsfCMDmAhufixIBNloCyOwnIURVKmhoTlYwNDQvDa2NrYWACKWKrE';
+const STARTBOX_SIDES =
+    'eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrAx0lCqVrAxqdcA8MxMw18jAoDYWJISs0tDcFEWtkYEBkuLYWgB8QR53';
+
+function centreMap(name, teamSize, extra = []) {
+    return [
+        `!map ${name}`,
+        ...extra,
+        '!addbox 82 82 117 117 2',
+        '!clearbox 1',
+        `!bset mapmetadata_startbox_override ${STARTBOX_CENTRE}`,
+        `!teamsize ${teamSize}`,
+    ];
+}
+
+function sidesMap(name, teamSize) {
+    return [
+        `!map ${name}`,
+        '!addbox 0 0 64 200 1',
+        '!addbox 175 0 200 200 2',
+        `!bset mapmetadata_startbox_override ${STARTBOX_SIDES}`,
+        `!teamsize ${teamSize}`,
+    ];
+}
+
+export const MAPS = {
+    'Full Metal Plate (12P)': centreMap('Full Metal Plate', 12),
+    'Raptor Crater (16P)': centreMap('Raptor Crater', 16),
+    'Raptor Crater Inverted (16P)': centreMap('Raptor Crater', 16, [
+        '!disablemapdamage 0',
+        '!debugcommands invertmap',
+    ]),
+    'Special Hotstepper (16P)': [
+        ...centreMap('Special Hotstepper', 16).slice(0, -1),
+        '!map_lavatiderhythm disabled',
+        '!teamsize 16',
+    ],
+    'To Kill The Middle (12P)': centreMap('To Kill The Middle', 12),
+    'Ancient Bastion Remake (8P)': [
+        '!map Ancient Bastion Remake',
+        '!addbox 0 0 100 200 1',
+        '!addbox 175 0 200 200 2',
+        '!bset mapmetadata_startbox_override eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrAx0lCqVrAxqdcA8QwMI38jAoDYWJIas1NDcFEWxEYri2FoAk2Qeng',
+        '!teamsize 8',
+    ],
+    'Ancient Vault (12P)': [
+        '!map Ancient Vault',
+        '!addbox 0 0 200 120 1',
+        '!addbox 0 180 200 200 2',
+        '!bset mapmetadata_startbox_override eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrAx0lCqVrAxqdcA8IwMI39DIoDYWJIap1NACXbGRAUhxbC0Ak40enA',
+        '!teamsize 12',
+    ],
+    'Bismuth Valley (8P)': sidesMap('Bismuth Valley', 8),
+    'Darkside (12P)': sidesMap('Darkside', 12),
+    'Flats and Forests (12P)': sidesMap('Flats and Forests', 12),
+    'Special Creek (12P)': [
+        '!map Special Creek',
+        '!addbox 158 0 200 200 2',
+        '!bset mapmetadata_startbox_override eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrAx0lCqVrAxqdcA8IwMI38jAoDYWJIas1NDUAo_i2FoAk70eoA',
+        '!teamsize 12',
+    ],
+    'Starwatcher (8P)': sidesMap('Starwatcher', 8),
+};
+
+/** Start options. queenTimeMult also stretches the queen-timed waves. */
+export const START_OPTIONS = {
+    'No rush': {
+        queenTimeMult: 1.3,
+        commands: [
+            '!raptor_queentimemult 1.3',
+            '!raptor_spawncountmult 3',
+            '!raptor_firstwavesboost 4',
+            '!raptor_graceperiodmult 3',
+        ],
+    },
+    'No rush solo': {
+        queenTimeMult: 1.3,
+        commands: [
+            '!raptor_queentimemult 1.3',
+            '!raptor_spawncountmult 3',
+            '!raptor_firstwavesboost 3',
+            '!raptor_graceperiodmult 2.7',
+        ],
+    },
+    'Zero grace': {
+        queenTimeMult: 1.4,
+        commands: [
+            '!raptor_queentimemult 1.4',
+            '!raptor_spawncountmult 3',
+            '!raptor_firstwavesboost 3',
+            '!raptor_graceperiodmult 0.1',
+        ],
+    },
+    Surrounded: {
+        queenTimeMult: 1.3,
+        commands: [
+            '!raptor_queentimemult 1.3',
+            '!raptor_spawncountmult 3',
+            '!raptor_firstwavesboost 6',
+            '!raptor_graceperiodmult 3',
+            '!addbox 60 60 140 140 1',
+            '!clearbox 2',
+            '!bset mapmetadata_startbox_override eJyrViouSSwqScqvSC1WsoquVirIz6kEMyqUrMwMdJQqQVStDphvaAIRMDQxqI0FiSErhkjBlBoZQPhGBiClsbUAjyEepA',
+            '!raptor_raptorstart avoid',
+        ],
+    },
+};
+
+export const MILITARY_TIERS = {
+    None: 'lua/military-units.template.lua{MIN_TIER=4}',
+    T3: 'lua/military-units.template.lua{MIN_TIER=3}',
+    'T2-T3': 'lua/military-units.template.lua{MIN_TIER=2}',
+    'T1-T3': null,
+};
+
+export const EFFECTS_REDUCTION = {
+    Off: null,
+    Light: 'lua/effects-reduction.template.lua{LEVEL=1}',
+    Medium: 'lua/effects-reduction.template.lua{LEVEL=2}',
+    Heavy: 'lua/effects-reduction.template.lua{LEVEL=3}',
+};
+
+/** On/off options and the Lua file each one adds */
+export const TOGGLES = {
+    isCrossFactionT2: {
+        label: 'Cross-faction T2 labs',
+        description: "Build other factions' T2 labs at 70% extra cost",
+        tweakdefs: 'lua/cross-faction-t2.lua',
+    },
+    isDefencesT4: {
+        label: 'T4 defences',
+        description: 'Tier 4 defensive structures',
+        tweakdefs: 'lua/defences-t4.lua',
+    },
+    isRFLRPCRebalance: {
+        label: 'RFLRPC Rebalance',
+        description: 'Rebalance for Ragnarok, Calamity and Starfall',
+        tweakunits: 'lua/rflrpc-rebalance.lua',
+    },
+    isRFLRPCT4: {
+        label: 'T4 RFLRPC',
+        description: 'More powerful, T4 versions of Ragnarok, Calamity and Starfall',
+        tweakdefs: 'lua/rflrpc-t4.lua',
+    },
+    isT3UnitLauncher: {
+        label: 'T3 unit launcher',
+        description: 'Launches a random Titan, Behemoth, Juggernaut or Sol Invictus',
+        tweakdefs: 'lua/unit-launchers-v2.lua',
+    },
+    isTumbleweedLauncher: {
+        label: 'Epic Tumbleweed launcher',
+        description: 'Launches Epic Tumbleweeds: huge damage, with friendly fire',
+        tweakdefs: 'lua/unit-launchers-tumbleweed.lua',
+    },
+    isMegaNuke: {
+        label: 'Mega Nuke',
+        description:
+            'One huge nuke silo per player with a 5000-wide blast; raptors lose their anti-nukes',
+        tweakunits: 'lua/mega-nuke.lua',
+    },
+    isT3GeoWalls: {
+        label: 'T3 Geo + Walls',
+        description: 'T3 geothermal plants and T3 walls',
+        tweakdefs: 'lua/geo+walls-t3.lua',
+    },
+    isReducedDeathEffects: {
+        label: 'Reduced death effects',
+        description:
+            'Hides death and crash particles; explosion damage and wrecks stay the same',
+        tweakdefs: 'lua/death-effects-reduction.lua',
+    },
+};
+
+// ── Waves ────────────────────────────────────────────────
+// Anger windows as set in each wave file. A number is fixed; { q } is a
+// queen-timed value that stretches with raptor_queentimemult ({ q, minus }
+// subtracts after stretching); 'doom' is the Doombringer's own formula.
+// A window without `to` lasts for the rest of the game.
+
+export const WAVES = [
+    {
+        id: 'hive-assault-basic',
+        name: 'Hive assault',
+        description: 'Squads of 25 basic hive assault raptors from the start',
+        windows: [{ from: 0, to: 40 }],
+    },
+    {
+        id: 'land-swarmer-t3',
+        name: 'T3 swarmers',
+        description: 'Squads of 25 T3 swarmers from the start',
+        windows: [{ from: 0, to: 40 }],
+    },
+    {
+        id: 'air-scout-t2',
+        name: 'T2 air scouts',
+        description: 'A short burst of 25-strong air scout squads, picked often',
+        windows: [{ from: 20, to: 26 }],
+    },
+    {
+        id: 'land-assault-raptor',
+        name: 'T4 land assault raptors',
+        description: 'Early T4 raiders: v2 one at a time, then v1 in pairs',
+        windows: [
+            { label: 'v2', from: 33, to: 50 },
+            { label: 'v1', from: 51, to: 64 },
+        ],
+    },
+    {
+        id: 'evolved-motort4',
+        name: 'T4 evolved artillery',
+        description: 'Special squads of 12 that shell from 2500 away',
+        windows: [{ from: 50, to: 300 }],
+    },
+    {
+        id: 'hive-assault-heavy',
+        name: 'Heavy hive assault',
+        description: 'Squads of 25 heavy hive assault raptors',
+        windows: [{ from: 55, to: 70 }],
+    },
+    {
+        id: 'matrona',
+        name: 'Matronas',
+        description: 'Stronger copies of the four matriarchs',
+        windows: [
+            { label: 'Matrona, Pyro', from: 55, to: { q: 90, minus: 1 } },
+            { label: 'Acid', from: 60 },
+            { label: 'Paralyzing', from: 65 },
+        ],
+    },
+    {
+        id: 'mini-queen',
+        name: 'Queenlings',
+        description: 'Three mini-queens that take turns',
+        windows: [
+            { label: 'Prima', from: 70, to: { q: 85 } },
+            { label: 'Secunda', from: { q: 90 }, to: { q: 105 } },
+            { label: 'Tertia', from: { q: 110 }, to: { q: 125 } },
+        ],
+    },
+    {
+        id: 'arm-com-boss',
+        name: 'Arm Com Boss',
+        description: 'A raptor-side Armada boss commander',
+        windows: [{ from: 70 }],
+    },
+    {
+        id: 'hive-assault-superheavy',
+        name: 'Superheavy hive assault',
+        description: 'A short burst of 25-strong superheavy hive assault squads',
+        windows: [{ from: 80, to: 85 }],
+    },
+    {
+        id: 'consort',
+        name: 'Raptor Consort',
+        description: 'A penguin king with laser eyes and snowball barrages',
+        windows: [{ from: { q: 85 } }],
+    },
+    {
+        id: 'air-kamikaze-t2',
+        name: 'T2 kamikaze flyers',
+        description: 'A short burst of 55-strong kamikaze flyer squads',
+        windows: [{ from: 100, to: 105 }],
+    },
+    {
+        id: 'doombringer',
+        name: 'Doombringer',
+        description: 'Late-game backup for the queens, sooner with fewer queens',
+        windows: [{ from: 'doom' }],
+    },
+].map((wave) => ({ ...wave, file: `lua/waves/${wave.id}.lua` }));
+
+/** The old Mini Bosses tweak */
+export const DEFAULT_WAVES = [
+    'land-assault-raptor',
+    'matrona',
+    'mini-queen',
+    'consort',
+    'doombringer',
+];
+
+// ── Defaults and presets ─────────────────────────────────
+
+export const DEFAULT_CONFIGURATION = {
+    gameMap: 'Full Metal Plate (12P)',
+    start: 'No rush',
+    lobbyName: '',
+    queenCount: 12,
+    queenHpMult: 1.3,
+    raptorHpMult: 1.3,
+    waves: DEFAULT_WAVES,
+    incomeMult: 1,
+    buildPowerMult: 1,
+    buildDistMult: 1.5,
+    t3AideCap: 1,
+    isCrossFactionT2: true,
+    enabledMilitaryTiers: 'T3',
+    isDefencesT4: true,
+    isRFLRPCRebalance: true,
+    isRFLRPCT4: true,
+    isT3UnitLauncher: true,
+    isTumbleweedLauncher: false,
+    isMegaNuke: false,
+    isT3GeoWalls: false,
+    effectsReduction: 'Light',
+    isReducedDeathEffects: true,
+};
+
+/** A preset sets only the values it lists and leaves the rest alone */
+export const PRESETS = [
+    {
+        id: 'normal',
+        name: 'Normal',
+        description: '1.3× queen and raptor HP, 1× income and build power',
+        configuration: {
+            queenHpMult: 1.3,
+            raptorHpMult: 1.3,
+            incomeMult: 1,
+            buildPowerMult: 1,
+            buildDistMult: 1.5,
+            t3AideCap: 1,
+        },
+    },
+];
+
+/** Number inputs: limits and step */
+export const NUMBER_LIMITS = {
+    queenCount: { min: 1, max: 100, step: 1 },
+    queenHpMult: { min: 0.1, max: 10, step: 0.1 },
+    raptorHpMult: { min: 0.1, max: 10, step: 0.1 },
+    incomeMult: { min: 0.1, max: 10, step: 0.1 },
+    buildPowerMult: { min: 0.1, max: 10, step: 0.1 },
+    buildDistMult: { min: 0.5, max: 10, step: 0.1 },
+    t3AideCap: { min: 1, max: 100, step: 1 },
+};
+
+// ── Always-on content ────────────────────────────────────
+
+export const BASE_TWEAKS = {
+    tweakdefs: [
+        'lua/main-defs.lua',
+        'lua/defences-t3.lua',
+        'lua/lrpc-rebalance.lua',
+        'lua/air-rework-t4.lua',
+        'lua/mini-artillery-off.lua',
+        'lua/shields-faint.lua',
+        'lua/beams-ignore-holos.lua',
+        // T3 fusion reactors and energy converters
+        'lua/eco-t3.lua',
+    ],
+    tweakunits: [
+        'lua/main-units.lua',
+        'lua/evocom-leg.lua',
+        'lua/evocom-arm.lua',
+        'lua/evocom-cor.lua',
+    ],
+};
+
+/** Lobby commands always sent. $name$ is filled in; $?...?$ is dropped when empty */
+export const BASE_COMMANDS = [
+    '!preset coop',
+    '!teamsize 12',
+    '!autobalance off',
+    '!assistdronesbuildpowermultiplier 1',
+    '!assistdronesenabled enabled',
+    '!commanderbuildersbuildpower 1000',
+    '!commanderbuildersenabled enabled',
+    '!commanderbuildersrange 1000',
+    '!disablemapdamage 1',
+    '!experimentalextraunits 1',
+    '!experimentallegionfaction 1',
+    '!experimentalshields bounceeverything',
+    '!maxunits 10000',
+    '!bSet multiplier_builddistance $buildDistMult$',
+    '!bSet multiplier_buildpower $buildPowerMult$',
+    '!multiplier_buildtimecost 1',
+    '!multiplier_energyconversion 1',
+    '!multiplier_energycost 1',
+    '!multiplier_energyproduction 1',
+    '!multiplier_losrange 1',
+    '!multiplier_maxdamage 1',
+    '!multiplier_maxvelocity 1',
+    '!multiplier_metalcost 1',
+    '!multiplier_metalextraction 1',
+    '!multiplier_radarrange 1',
+    '!bSet multiplier_resourceincome $incomeMult$',
+    '!multiplier_shieldpower 2',
+    '!multiplier_turnrate 1',
+    '!multiplier_weapondamage 1',
+    '!multiplier_weaponrange 1',
+    '!raptor_difficulty epic',
+    '!raptor_spawntimemult 1',
+    '!releasecandidates 1',
+    '!startenergy 10000',
+    '!startenergystorage 10000',
+    '!startmetal 10000',
+    '!startmetalstorage 10000',
+    '!scavunitsforplayers 1',
+    '!forceallunits 1',
+    '!unit_restrictions_noair 0',
+    '!unit_restrictions_noendgamelrpc 0',
+    '!unit_restrictions_noextractors 1',
+    '!unit_restrictions_nolrpc 0',
+    '!unit_restrictions_nonukes 0',
+    '!draft_mode disabled',
+    '!unit_restrictions_notacnukes 0',
+    `$welcome-message This lobby was created using ${PAGE_URL}`,
+    '!unit_market 0',
+    '!evocom 0',
+    '!nowasting all',
+    '!bSet unit_restrictions_nonukes 1',
+    '!bSet raptor_queen_count $queenCount$',
+    '!rename NuttyL Raptors $?[$lobbyName$]?$',
+    '!bSet draft_mode fair',
+    '!balance',
+];
+
+/** Load order: lower runs first. Files not listed run last (99). */
+export const LUA_PRIORITIES = {
+    'lua/main-units.lua': 0,
+    'lua/raptor-hp.template.lua': 0,
+    'lua/queen-hp.template.lua': 0,
+    // Before every other tweakdefs, so units later tweaks add stay buildable
+    'lua/military-units.template.lua': 0,
+    'lua/evocom-arm.lua': 1,
+    'lua/evocom-cor.lua': 1,
+    'lua/evocom-leg.lua': 1,
+    'lua/main-defs.lua': 2,
+    'lua/eco-t3.lua': 3,
+    'lua/builders-t3.template.lua': 4,
+    'lua/defences-t3.lua': 4,
+    'lua/defences-t4.lua': 4,
+    // Waves copy raptors after the HP templates have run (priority 5)
+    'lua/mega-nuke.lua': 5,
+    'lua/cross-faction-t2.lua': 7,
+    'lua/lrpc-rebalance.lua': 7,
+    'lua/rflrpc-rebalance.lua': 10,
+    'lua/rflrpc-t4.lua': 11,
+    'lua/air-rework-t4.lua': 12,
+    'lua/unit-launchers-v2.lua': 13,
+    'lua/unit-launchers-tumbleweed.lua': 13,
+    'lua/geo+walls-t3.lua': 14,
+    'lua/mini-artillery-off.lua': 20,
+    'lua/shields-faint.lua': 20,
+    'lua/beams-ignore-holos.lua': 20,
+    'lua/effects-reduction.template.lua': 30,
+    'lua/death-effects-reduction.lua': 31,
+};
+for (const wave of WAVES) LUA_PRIORITIES[wave.file] = 5;
+export const DEFAULT_LUA_PRIORITY = 99;
