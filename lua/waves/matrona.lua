@@ -1,5 +1,5 @@
--- Wave.MatronaFire
--- Mini Bosses wave: Pyro Matrona, a stronger fire matriarch
+-- Wave.Matrona
+-- Mini Bosses waves: basic, Pyro, Paralyzing and Acid Matronas
 -- Authors: RCore
 -- https://github.com/nuttyb-community/nuttyb
 
@@ -68,17 +68,54 @@ do
     local baseHealth = unitDefs.raptor_matriarch_basic.health
     local nbHpMult = baseHealth / 60000
 
-    newUnit('raptor_matriarch_fire', 'raptor_mama_fi', {
-        name = 'Pyro Matrona',
-        icontype = 'raptor_matriarch_fire',
-        health = baseHealth * 1.5,
-        customparams = {
-            i18n_en_humanname = 'Pyro Matrona',
-            i18n_en_tooltip = 'A firestorm of maternal wrath.',
+    for _, matronaData in ipairs {
+        {
+            'raptor_matriarch_basic',
+            'raptor_mama_ba',
+            'Matrona',
+            'Claws charged with vengeance.',
         },
-    })
+        {
+            'raptor_matriarch_fire',
+            'raptor_mama_fi',
+            'Pyro Matrona',
+            'A firestorm of maternal wrath.',
+        },
+        {
+            'raptor_matriarch_electric',
+            'raptor_mama_el',
+            'Paralyzing Matrona',
+            'Crackling with rage, ready to strike.',
+        },
+        {
+            'raptor_matriarch_acid',
+            'raptor_mama_ac',
+            'Acid Matrona',
+            'Acid-fueled, melting everything in sight.',
+        },
+    } do
+        newUnit(matronaData[1], matronaData[2], {
+            name = matronaData[3],
+            icontype = matronaData[1],
+            health = baseHealth * 1.5,
+            customparams = {
+                i18n_en_humanname = matronaData[3],
+                i18n_en_tooltip = matronaData[4],
+            },
+        })
+    end
 
     table.mergeInPlace(unitDefs, {
+        raptor_mama_ba = {
+            maxthisunit = scaledMax(4),
+            -- Stops one anger point before Queenling Secunda arrives
+            customparams = pveSquad(55, queenAnger(90) - 1, 'berserk'),
+            weapondefs = {
+                goo = { damage = { default = 750 } },
+                melee = { damage = { default = 750 } },
+            },
+        },
+
         raptor_mama_fi = {
             explodeas = 'raptor_empdeath_big',
             maxthisunit = scaledMax(4),
@@ -89,15 +126,34 @@ do
                 flamethrowermain = { damage = { default = 160 } },
             },
         },
+
+        raptor_mama_el = {
+            maxthisunit = scaledMax(4),
+            customparams = pveSquad(65, 1000, 'berserk'),
+        },
+
+        raptor_mama_ac = {
+            maxthisunit = scaledMax(4),
+            customparams = pveSquad(60, 1000, 'berserk'),
+            weapondefs = {
+                melee = { damage = { default = 750 } },
+            },
+        },
     }, true)
 
-    -- Metal cost rises with raptor health above 1.3x. It is set in
-    -- UnitDef_Post so the game's own post-processing cannot overwrite it.
+    -- Metal costs rise with raptor health above 1.3x. They are set in
+    -- UnitDef_Post so the game's own post-processing cannot overwrite them.
+    local newCosts = {
+        raptor_mama_ba = 36000,
+        raptor_mama_fi = 36000,
+        raptor_mama_el = 36000,
+        raptor_mama_ac = 36000,
+    }
+
     local nbHpScale = 1
     if nbHpMult > 1.3 then
         nbHpScale = nbHpMult / 1.3
     end
-    local metalCost = math.floor(36000 * nbHpScale)
 
     local oldUnitDef_Post = UnitDef_Post
 
@@ -106,8 +162,11 @@ do
             oldUnitDef_Post(unitName, unitDef)
         end
 
-        if UnitDefs.raptor_mama_fi then
-            UnitDefs.raptor_mama_fi.metalcost = metalCost
+        for matronaName, baseCost in pairs(newCosts) do
+            if UnitDefs[matronaName] then
+                UnitDefs[matronaName].metalcost =
+                    math.floor(baseCost * nbHpScale)
+            end
         end
     end
 end

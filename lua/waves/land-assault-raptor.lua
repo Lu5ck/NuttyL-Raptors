@@ -1,5 +1,5 @@
--- Wave.LandAssaultT4v1
--- Mini Bosses wave: paired raids of raptor_land_assault_basic_t4_v1
+-- Wave.LandAssaultRaptor
+-- Mini Bosses waves: early T4 land assault raptor raids (v2, then v1 pairs)
 -- Authors: RCore
 -- https://github.com/nuttyb-community/nuttyb
 
@@ -48,6 +48,12 @@ do
     end
 
     table.mergeInPlace(unitDefs, {
+        raptor_land_assault_basic_t4_v2 = {
+            maxthisunit = scaledMax(8),
+            customparams = pveSquad(33, 50, 'raider'),
+        },
+
+        -- Takes over from v2, spawning in pairs
         raptor_land_assault_basic_t4_v1 = {
             maxthisunit = scaledMax(12),
             customparams = pveSquad(51, 64, 'raider', 'basic', 2),
