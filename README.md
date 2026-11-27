@@ -41,7 +41,8 @@ All of these are edits to `js/config.js`:
   Waves not in the list don't appear on the page.
 - **A preset**: add an entry to `PRESETS`. A preset sets only the values it
   lists.
-- **Default selection**: `DEFAULT_CONFIGURATION` and `DEFAULT_WAVES`.
+- **Default selection**: `DEFAULT_CONFIGURATION`. The Mini Bosses quick pick
+  in Extra Waves is `MINI_BOSSES_WAVES`.
 
 ## Previewing locally
 

@@ -137,6 +137,21 @@ export const EFFECTS_REDUCTION = {
     Heavy: 'lua/effects-reduction.template.lua{LEVEL=3}',
 };
 
+/** T3 unit launchers: at most one of them */
+export const UNIT_LAUNCHERS = {
+    v1: {
+        label: 'T3 unit launcher v1',
+        description:
+            'Adds 19 launchers to the Epic Commando: single units such as Meatball, Javelin and Demon, plus random T1-T3 launchers for each faction',
+        tweakdefs: 'lua/unit-launchers-v1.lua',
+    },
+    v2: {
+        label: 'T3 unit launcher v2',
+        description: 'Launches a random Titan, Behemoth, Juggernaut or Sol Invictus',
+        tweakdefs: 'lua/unit-launchers-v2.lua',
+    },
+};
+
 /** On/off options and the Lua file each one adds */
 export const TOGGLES = {
     isCrossFactionT2: {
@@ -158,11 +173,6 @@ export const TOGGLES = {
         label: 'T4 RFLRPC',
         description: 'More powerful, T4 versions of Ragnarok, Calamity and Starfall',
         tweakdefs: 'lua/rflrpc-t4.lua',
-    },
-    isT3UnitLauncher: {
-        label: 'T3 unit launcher',
-        description: 'Launches a random Titan, Behemoth, Juggernaut or Sol Invictus',
-        tweakdefs: 'lua/unit-launchers-v2.lua',
     },
     isTumbleweedLauncher: {
         label: 'Epic Tumbleweed launcher',
@@ -286,8 +296,8 @@ export const WAVES = [
     },
 ].map((wave) => ({ ...wave, file: `lua/waves/${wave.id}.lua` }));
 
-/** The old Mini Bosses tweak */
-export const DEFAULT_WAVES = [
+/** The five waves of the old Mini Bosses tweak, offered as a quick pick */
+export const MINI_BOSSES_WAVES = [
     'land-assault-raptor',
     'matrona',
     'mini-queen',
@@ -304,7 +314,7 @@ export const DEFAULT_CONFIGURATION = {
     queenCount: 12,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
-    waves: DEFAULT_WAVES,
+    waves: [],
     incomeMult: 1,
     buildPowerMult: 1,
     buildDistMult: 1.5,
@@ -314,7 +324,7 @@ export const DEFAULT_CONFIGURATION = {
     isDefencesT4: true,
     isRFLRPCRebalance: true,
     isRFLRPCT4: true,
-    isT3UnitLauncher: true,
+    unitLauncher: 'v1',
     isTumbleweedLauncher: false,
     isMegaNuke: false,
     isT3GeoWalls: false,
@@ -327,7 +337,7 @@ export const PRESETS = [
     {
         id: 'normal',
         name: 'Normal',
-        description: '1.3× queen and raptor HP, 1× income and build power',
+        description: '1.3× queen and raptor HP, 1× income, no extra waves, T3 unit launcher v1',
         configuration: {
             queenHpMult: 1.3,
             raptorHpMult: 1.3,
@@ -335,6 +345,8 @@ export const PRESETS = [
             buildPowerMult: 1,
             buildDistMult: 1.5,
             t3AideCap: 1,
+            waves: [],
+            unitLauncher: 'v1',
         },
     },
 ];
@@ -426,7 +438,7 @@ export const BASE_COMMANDS = [
     '!nowasting all',
     '!bSet unit_restrictions_nonukes 1',
     '!bSet raptor_queen_count $queenCount$',
-    '!rename NuttyL Raptors $?[$lobbyName$]?$',
+    '!rename [Mod] NuttyL Raptors $?[$lobbyName$]?$',
     '!bSet draft_mode fair',
     '!balance',
 ];
@@ -453,6 +465,7 @@ export const LUA_PRIORITIES = {
     'lua/rflrpc-rebalance.lua': 10,
     'lua/rflrpc-t4.lua': 11,
     'lua/air-rework-t4.lua': 12,
+    'lua/unit-launchers-v1.lua': 13,
     'lua/unit-launchers-v2.lua': 13,
     'lua/unit-launchers-tumbleweed.lua': 13,
     'lua/geo+walls-t3.lua': 14,

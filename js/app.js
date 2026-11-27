@@ -1,15 +1,16 @@
 import {
     DEFAULT_CONFIGURATION,
     DEFAULT_REF,
-    DEFAULT_WAVES,
     EFFECTS_REDUCTION,
     MAPS,
     MILITARY_TIERS,
+    MINI_BOSSES_WAVES,
     NUMBER_LIMITS,
     PRESETS,
     REPOSITORY,
     START_OPTIONS,
     TOGGLES,
+    UNIT_LAUNCHERS,
     WAVES,
 } from './config.js';
 import {
@@ -75,6 +76,9 @@ function sanitize(raw) {
     if (has(EFFECTS_REDUCTION, raw.effectsReduction)) {
         config.effectsReduction = raw.effectsReduction;
     }
+    if (raw.unitLauncher === 'none' || has(UNIT_LAUNCHERS, raw.unitLauncher)) {
+        config.unitLauncher = raw.unitLauncher;
+    }
     if (typeof raw.lobbyName === 'string') config.lobbyName = raw.lobbyName.slice(0, 120);
     if (Array.isArray(raw.waves)) {
         config.waves = WAVES.map((w) => w.id).filter((id) => raw.waves.includes(id));
@@ -104,9 +108,16 @@ let loadState = { status: 'loading' };
 /** Functions that copy config values back into the inputs */
 const syncers = [];
 
+function sameValue(a, b) {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        return a.length === b.length && a.every((item) => b.includes(item));
+    }
+    return a === b;
+}
+
 function activePreset() {
     return PRESETS.find((preset) =>
-        Object.entries(preset.configuration).every(([key, value]) => config[key] === value)
+        Object.entries(preset.configuration).every(([key, value]) => sameValue(config[key], value))
     );
 }
 
@@ -255,6 +266,27 @@ function checkbox(key) {
     );
 }
 
+function launcherCheckbox(id) {
+    const launcher = UNIT_LAUNCHERS[id];
+    const input = h('input', {
+        type: 'checkbox',
+        onchange: () =>
+            setConfig({ unitLauncher: input.checked ? id : 'none' }, { syncInputs: true }),
+    });
+    const sync = () => {
+        input.checked = config.unitLauncher === id;
+    };
+    sync();
+    syncers.push(sync);
+    return h(
+        'label',
+        { class: 'check' },
+        input,
+        h('span', { class: 'check-label', text: launcher.label }),
+        h('span', { class: 'check-description', text: launcher.description })
+    );
+}
+
 function card(title, ...children) {
     return h('section', { class: 'card' }, h('h2', { text: title }), h('div', { class: 'stack' }, ...children));
 }
@@ -326,7 +358,7 @@ function lobbyNameField() {
                 onclick: () => setConfig({ lobbyName: '' }, { syncInputs: true }),
             })
         ),
-        h('span', { class: 'field-hint', text: 'Added to the lobby name. Leave empty for the automatic tag.' })
+        h('span', { class: 'field-hint', text: 'Follows "[Mod] NuttyL Raptors" in the lobby name. Leave empty for the automatic tag.' })
     );
 }
 
@@ -416,11 +448,11 @@ function wavesSection() {
         h(
             'div',
             { class: 'card-header' },
-            h('div', {}, h('h2', { text: 'Waves' }), waveCount),
+            h('div', {}, h('h2', { text: 'Extra Waves' }), waveCount),
             h(
                 'div',
                 { class: 'wave-tools' },
-                h('button', { type: 'button', class: 'button subtle small', text: 'Mini Bosses', title: 'The five waves of the original Mini Bosses tweak', onclick: () => setWaves([...DEFAULT_WAVES]) }),
+                h('button', { type: 'button', class: 'button subtle small', text: 'Mini Bosses', title: 'The five waves of the original Mini Bosses tweak', onclick: () => setWaves([...MINI_BOSSES_WAVES]) }),
                 h('button', { type: 'button', class: 'button subtle small', text: 'All', onclick: () => setWaves(WAVES.map((w) => w.id)) }),
                 h('button', { type: 'button', class: 'button subtle small', text: 'None', onclick: () => setWaves([]) })
             )
@@ -511,7 +543,8 @@ function militarySection() {
         checkbox('isDefencesT4'),
         checkbox('isRFLRPCRebalance'),
         checkbox('isRFLRPCT4'),
-        checkbox('isT3UnitLauncher'),
+        launcherCheckbox('v1'),
+        launcherCheckbox('v2'),
         checkbox('isTumbleweedLauncher')
     );
 }

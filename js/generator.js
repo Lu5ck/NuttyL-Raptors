@@ -15,6 +15,7 @@ import {
     MILITARY_TIERS,
     START_OPTIONS,
     TOGGLES,
+    UNIT_LAUNCHERS,
     WAVES,
 } from './config.js';
 import { encode } from './encode.js';
@@ -104,6 +105,9 @@ export function getMappedData(config) {
     const military = MILITARY_TIERS[config.enabledMilitaryTiers];
     if (military) tweakdefs.push(military);
 
+    const launcher = UNIT_LAUNCHERS[config.unitLauncher];
+    if (launcher) tweakdefs.push(launcher.tweakdefs);
+
     for (const [key, toggle] of Object.entries(TOGGLES)) {
         if (!config[key]) continue;
         if (toggle.tweakdefs) tweakdefs.push(toggle.tweakdefs);
@@ -133,6 +137,7 @@ export function allLuaPaths() {
         ...Object.values(MILITARY_TIERS),
         ...Object.values(EFFECTS_REDUCTION),
         ...Object.values(TOGGLES).flatMap((t) => [t.tweakdefs, t.tweakunits]),
+        ...Object.values(UNIT_LAUNCHERS).map((l) => l.tweakdefs),
     ];
     return [...new Set(refs.filter(Boolean).map(cleanLuaPath))];
 }
