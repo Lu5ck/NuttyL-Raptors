@@ -1,87 +1,47 @@
 # Waves
 
-Each file adds one custom raptor wave, or one family of them (squads with
-their own anger windows). Every file is self-contained, so any combination
-can be enabled.
+Each file adds one or more custom raptor waves and works on its own, so any
+combination can be enabled.
 
-## Files
+## Schedule
 
-### Mini Bosses
+A wave can only spawn while anger is inside its window. Among the waves
+allowed at that moment, a higher weight makes a wave more likely to be picked.
+Squad is the number of units per spawn; cap is the most that can be alive at
+once.
 
-| File                  | Units                                       |
-| --------------------- | ------------------------------------------- |
-| `land-assault-raptor` | T4 land assault raptors v2 and v1           |
-| `matrona`             | Matrona, Pyro, Paralyzing and Acid Matronas |
-| `mini-queen`          | Queenling Prima, Secunda and Tertia         |
-| `consort`             | Raptor Consort                              |
-| `doombringer`         | Doombringer                                 |
-| `arm-com-boss`        | Arm Com Boss                                |
+| Anger       | File                      | Unit                              | Squad | Cap | Weight |
+| ----------- | ------------------------- | --------------------------------- | ----- | --- | ------ |
+| 0–40        | `hive-assault-basic`      | `raptor_hive_assault_basic`       | 25    | –   | 1      |
+| 0–40        | `land-swarmer-t3`         | `raptor_land_swarmer_basic_t3_v1` | 25    | –   | 2      |
+| 20–26       | `air-scout-t2`            | `raptor_air_scout_basic_t2_v1`    | 25    | –   | 10     |
+| 33–50       | `land-assault-raptor`     | `raptor_land_assault_basic_t4_v2` | 1     | 8   | 5      |
+| 50–300      | `evolved-motort4`         | `raptor_evolved_motort4`§         | 12    | –   | 3      |
+| 51–64       | `land-assault-raptor`     | `raptor_land_assault_basic_t4_v1` | 2     | 12  | 5      |
+| 55–70       | `hive-assault-heavy`      | `raptor_hive_assault_heavy`       | 25    | –   | 1      |
+| 55–89†      | `matrona`                 | Matrona                           | 1     | 4   | 5      |
+| 55–89†      | `matrona`                 | Pyro Matrona                      | 1     | 4   | 5      |
+| 60+         | `matrona`                 | Acid Matrona                      | 1     | 4   | 5      |
+| 65+         | `matrona`                 | Paralyzing Matrona                | 1     | 4   | 5      |
+| 70–85†      | `mini-queen`              | Queenling Prima                   | 1     | 2   | 5      |
+| 70+         | `arm-com-boss`            | Arm Com Boss                      | 1     | 3‡  | 5      |
+| 80–85       | `hive-assault-superheavy` | `raptor_hive_assault_superheavy`  | 25    | –   | 1      |
+| 85†+        | `consort`                 | Raptor Consort                    | 1     | 6   | 5      |
+| 90†–105†    | `mini-queen`              | Queenling Secunda                 | 1     | 3   | 5      |
+| 100–105     | `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` | 55    | –   | 2      |
+| 110†–125†   | `mini-queen`              | Queenling Tertia                  | 1     | 4   | 5      |
+| after queen | `doombringer`             | Doombringer                       | 1     | 3‡  | 99     |
 
-### Wave Challenge
+- **+** means the wave keeps spawning for the rest of the game.
+- **†** marks values that move later with a longer `raptor_queentimemult`.
+  They are shown for the default of 1.3.
+- **Caps** are shown for 12 players at the default spawn count multiplier
+  (`raptor_spawncountmult` 3) and scale with both. **‡** caps also grow with
+  `raptor_queen_count` (shown for 1 queen).
+- **–** means no cap. Waves without a cap only take effect in Raptors games;
+  the others also apply in Scavengers games.
+- **§** is a special squad, picked from the rarer special waves.
 
-| File                      | Units                             |
-| ------------------------- | --------------------------------- |
-| `hive-assault-basic`      | `raptor_hive_assault_basic`       |
-| `land-swarmer-t3`         | `raptor_land_swarmer_basic_t3_v1` |
-| `air-scout-t2`            | `raptor_air_scout_basic_t2_v1`    |
-| `evolved-motort4`         | `raptor_evolved_motort4`          |
-| `hive-assault-heavy`      | `raptor_hive_assault_heavy`       |
-| `hive-assault-superheavy` | `raptor_hive_assault_superheavy`  |
-| `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` |
-
-## Replacing the old tweaks
-
-- `mini-bosses.lua`: every Mini Bosses file except `arm-com-boss.lua`
-- `mini-bosses-extended.lua`: every Mini Bosses file
-- `wave-challenge.lua`: every Wave Challenge file. Its Queen Degenerative
-  wave (`raptor_queen_veryeasy`), matriarch wave and level 4 Cortex
-  commander disintegrator buff were dropped.
-
-## Mini Bosses schedule
-
-Anger is shown at the default queen time multiplier (1.3). Waves marked
-_stretched_ move later with a longer `raptor_queentimemult`.
-
-| Anger       | File                  | Unit                              | Cap\* | Metal† |
-| ----------- | --------------------- | --------------------------------- | ----- | ------ |
-| 33–50       | `land-assault-raptor` | `raptor_land_assault_basic_t4_v2` | 8     | –      |
-| 51–64       | `land-assault-raptor` | `raptor_land_assault_basic_t4_v1` | 12    | –      |
-| 55–89       | `matrona`             | Matrona (stretched end)           | 4     | 36000  |
-| 55–89       | `matrona`             | Pyro Matrona (stretched end)      | 4     | 36000  |
-| 60+         | `matrona`             | Acid Matrona                      | 4     | 36000  |
-| 65+         | `matrona`             | Paralyzing Matrona                | 4     | 36000  |
-| 70–85       | `mini-queen`          | Queenling Prima (stretched end)   | 2     | –      |
-| 70+         | `arm-com-boss`        | Arm Com Boss                      | 3‡    | 45000  |
-| 85+         | `consort`             | Raptor Consort (stretched)        | 6     | 45000  |
-| 90–105      | `mini-queen`          | Queenling Secunda (stretched)     | 3     | –      |
-| 110–125     | `mini-queen`          | Queenling Tertia (stretched)      | 4     | –      |
-| after queen | `doombringer`         | Doombringer                       | 3‡    | 90000  |
-
-\* For 12 players at the default spawn multiplier; scales with both.
-† Raised in proportion when raptor health is above 1.3x; – keeps the base
-unit's cost.
-‡ Grows with `raptor_queen_count`.
-
-The Doombringer arrives at queen time (`raptor_queentimemult` x 100), plus
+The Doombringer arrives after queen time (`raptor_queentimemult` x 100), plus
 extra anger that grows with queen count and queen health, plus a fixed delay
-of 40 (`DOOMBRINGER_SPAWN_DELAY`).
-
-## Wave Challenge schedule
-
-Unlike Mini Bosses, these use fixed squad sizes (no scaling with player count
-or spawn multiplier), fixed anger windows (no stretching with queen time), and
-always write Raptor squad settings, so they have no effect in Scavengers
-games. Higher weight makes a squad more likely to be picked among those
-allowed at that anger; _special_ squads come from the rarer special waves.
-
-| Anger   | File                      | Unit                              | Squad | Weight | Behaviour | Rarity  |
-| ------- | ------------------------- | --------------------------------- | ----- | ------ | --------- | ------- |
-| 0–40    | `hive-assault-basic`      | `raptor_hive_assault_basic`       | 25    | 1      | raider    | basic   |
-| 0–40    | `land-swarmer-t3`         | `raptor_land_swarmer_basic_t3_v1` | 25    | 2      | raider    | basic   |
-| 20–26   | `air-scout-t2`            | `raptor_air_scout_basic_t2_v1`    | 25    | 10     | raider    | basic   |
-| 50–300  | `evolved-motort4`         | `raptor_evolved_motort4`          | 12    | 3      | artillery | special |
-| 55–70   | `hive-assault-heavy`      | `raptor_hive_assault_heavy`       | 25    | 1      | berserk   | basic   |
-| 80–85   | `hive-assault-superheavy` | `raptor_hive_assault_superheavy`  | 25    | 1      | berserk   | basic   |
-| 100–105 | `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` | 55    | 2      | berserk   | basic   |
-
-The artillery squad keeps 2500 away from its target.
+of 40 set by `DOOMBRINGER_SPAWN_DELAY` in `doombringer.lua`.
