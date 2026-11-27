@@ -28,7 +28,6 @@ can be enabled.
 | `hive-assault-heavy`       | `raptor_hive_assault_heavy`                          |
 | `hive-assault-superheavy`  | `raptor_hive_assault_superheavy`                     |
 | `air-kamikaze-t2`          | `raptor_air_kamikaze_basic_t2_v1`                    |
-| `matriarch`                | All four base matriarchs                             |
 | `corcomlvl4-disintegrator` | Not a wave: stronger level 4 Cortex commander weapon |
 
 ## Replacing the old tweaks
@@ -36,14 +35,7 @@ can be enabled.
 - `mini-bosses.lua`: every Mini Bosses file except `arm-com-boss.lua`
 - `mini-bosses-extended.lua`: every Mini Bosses file
 - `wave-challenge.lua`: every Wave Challenge file. Its Queen Degenerative
-  wave (`raptor_queen_veryeasy`) was dropped.
-
-## Load order
-
-Load `matrona` before `matriarch`. The `matriarch` file edits the base
-matriarchs, emptying the electric matriarch's weapon 5 for every electric
-matriarch in the game. The Paralyzing Matrona is copied from the electric
-matriarch, so if `matriarch` loads first, the Matrona loses that weapon too.
+  wave (`raptor_queen_veryeasy`) and matriarch wave were dropped.
 
 ## Mini Bosses schedule
 
@@ -91,7 +83,6 @@ allowed at that anger; _special_ squads come from the rarer special waves.
 | 55–70   | `hive-assault-heavy`      | `raptor_hive_assault_heavy`       | 25    | 1      | berserk   | basic   |
 | 80–85   | `hive-assault-superheavy` | `raptor_hive_assault_superheavy`  | 25    | 1      | berserk   | basic   |
 | 100–105 | `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` | 55    | 2      | berserk   | basic   |
-| 105–135 | `matriarch`               | each of the four matriarchs       | 30    | 3      | berserk   | special |
 
 The artillery squad keeps 2500 away from its target.
 
