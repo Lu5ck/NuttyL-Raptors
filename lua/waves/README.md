@@ -19,23 +19,23 @@ can be enabled.
 
 ### Wave Challenge
 
-| File                       | Units                                                |
-| -------------------------- | ---------------------------------------------------- |
-| `hive-assault-basic`       | `raptor_hive_assault_basic`                          |
-| `land-swarmer-t3`          | `raptor_land_swarmer_basic_t3_v1`                    |
-| `air-scout-t2`             | `raptor_air_scout_basic_t2_v1`                       |
-| `evolved-motort4`          | `raptor_evolved_motort4`                             |
-| `hive-assault-heavy`       | `raptor_hive_assault_heavy`                          |
-| `hive-assault-superheavy`  | `raptor_hive_assault_superheavy`                     |
-| `air-kamikaze-t2`          | `raptor_air_kamikaze_basic_t2_v1`                    |
-| `corcomlvl4-disintegrator` | Not a wave: stronger level 4 Cortex commander weapon |
+| File                      | Units                             |
+| ------------------------- | --------------------------------- |
+| `hive-assault-basic`      | `raptor_hive_assault_basic`       |
+| `land-swarmer-t3`         | `raptor_land_swarmer_basic_t3_v1` |
+| `air-scout-t2`            | `raptor_air_scout_basic_t2_v1`    |
+| `evolved-motort4`         | `raptor_evolved_motort4`          |
+| `hive-assault-heavy`      | `raptor_hive_assault_heavy`       |
+| `hive-assault-superheavy` | `raptor_hive_assault_superheavy`  |
+| `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` |
 
 ## Replacing the old tweaks
 
 - `mini-bosses.lua`: every Mini Bosses file except `arm-com-boss.lua`
 - `mini-bosses-extended.lua`: every Mini Bosses file
 - `wave-challenge.lua`: every Wave Challenge file. Its Queen Degenerative
-  wave (`raptor_queen_veryeasy`) and matriarch wave were dropped.
+  wave (`raptor_queen_veryeasy`), matriarch wave and level 4 Cortex
+  commander disintegrator buff were dropped.
 
 ## Mini Bosses schedule
 
@@ -85,9 +85,3 @@ allowed at that anger; _special_ squads come from the rarer special waves.
 | 100–105 | `air-kamikaze-t2`         | `raptor_air_kamikaze_basic_t2_v1` | 55    | 2      | berserk   | basic   |
 
 The artillery squad keeps 2500 away from its target.
-
-`corcomlvl4-disintegrator` sets the level 4 Cortex evolving commander's
-disintegrator to 99999 damage by default, 5000 against raptor queens, 1000
-against Scavenger bosses and 0 against commanders. `evocom-cor.lua` also sets
-this weapon; with both enabled, the default damage comes from whichever loads
-last.
