@@ -56,7 +56,6 @@ do
     end
 
     local baseHealth = unitDefs.raptor_matriarch_basic.health
-    local nbHpMult = baseHealth / 60000
     local nbQhpMult = unitDefs.raptor_queen_epic.health / 1250000
 
     -- Doombringers spawn after queen time, later with more or tougher queens
@@ -141,24 +140,4 @@ do
             },
         },
     }, true)
-
-    -- Metal cost rises with raptor health above 1.3x. It is set in
-    -- UnitDef_Post so the game's own post-processing cannot overwrite it.
-    local nbHpScale = 1
-    if nbHpMult > 1.3 then
-        nbHpScale = nbHpMult / 1.3
-    end
-    local metalCost = math.floor(90000 * nbHpScale)
-
-    local oldUnitDef_Post = UnitDef_Post
-
-    function UnitDef_Post(unitName, unitDef)
-        if oldUnitDef_Post then
-            oldUnitDef_Post(unitName, unitDef)
-        end
-
-        if UnitDefs.raptor_doombringer then
-            UnitDefs.raptor_doombringer.metalcost = metalCost
-        end
-    end
 end

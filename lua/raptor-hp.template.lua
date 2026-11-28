@@ -15,27 +15,20 @@ for unitName, unitDef in pairs(UnitDefs) do
     if
         unitDef.customparams
         and unitDef.customparams.subfolder == 'other/raptors'
-        and unitDef.health
-        and not unitName:match('^raptor_queen_.*')
     then
-        unitDef.health = unitDef.health * TPL_HP_MULTIPLIER
-        unitDef.sfxtypes = {}
-    end
-end
-
-local oldUnitDef_Post = UnitDef_Post
-function UnitDef_Post(unitID, unitDef)
-    if oldUnitDef_Post and oldUnitDef_Post ~= UnitDef_Post then
-        oldUnitDef_Post(unitID, unitDef)
-    end
-
-    if
-        unitDef.customparams
-        and unitDef.customparams.subfolder == 'other/raptors'
-    then
+        -- Raptors chase aircraft too: BAR's own setting (VTOL) stops them,
+        -- and OBJECT only covers untargetable decorations. Copies later
+        -- tweaks make of these raptors keep it.
         unitDef.nochasecategory = 'OBJECT'
-        if unitDef.metalcost and unitDef.health then
-            unitDef.metalcost = math.floor(unitDef.health * 0.7 / TPL_HP_MULTIPLIER)
+
+        if unitDef.health and not unitName:match('^raptor_queen_.*') then
+            unitDef.health = unitDef.health * TPL_HP_MULTIPLIER
+            unitDef.sfxtypes = {}
         end
     end
 end
+
+-- This also set raptor metal costs from their health in a UnitDef_Post hook,
+-- which BAR stopped calling on 2026-04-11 (#7384). BAR itself sets every
+-- raptor's metal cost to half its health after all tweaks run, so a tweak
+-- cannot change it any more.

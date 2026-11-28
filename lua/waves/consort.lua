@@ -67,7 +67,6 @@ do
     end
 
     local baseHealth = unitDefs.raptor_matriarch_basic.health
-    local nbHpMult = baseHealth / 60000
 
     newUnit('critter_penguinking', 'raptor_consort', {
         name = 'Raptor Consort',
@@ -127,24 +126,4 @@ do
             },
         },
     }, true)
-
-    -- Metal cost rises with raptor health above 1.3x. It is set in
-    -- UnitDef_Post so the game's own post-processing cannot overwrite it.
-    local nbHpScale = 1
-    if nbHpMult > 1.3 then
-        nbHpScale = nbHpMult / 1.3
-    end
-    local metalCost = math.floor(45000 * nbHpScale)
-
-    local oldUnitDef_Post = UnitDef_Post
-
-    function UnitDef_Post(unitName, unitDef)
-        if oldUnitDef_Post then
-            oldUnitDef_Post(unitName, unitDef)
-        end
-
-        if UnitDefs.raptor_consort then
-            UnitDefs.raptor_consort.metalcost = metalCost
-        end
-    end
 end

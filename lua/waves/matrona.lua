@@ -66,7 +66,6 @@ do
     end
 
     local baseHealth = unitDefs.raptor_matriarch_basic.health
-    local nbHpMult = baseHealth / 60000
 
     for _, matronaData in ipairs {
         {
@@ -140,33 +139,4 @@ do
             },
         },
     }, true)
-
-    -- Metal costs rise with raptor health above 1.3x. They are set in
-    -- UnitDef_Post so the game's own post-processing cannot overwrite them.
-    local newCosts = {
-        raptor_mama_ba = 36000,
-        raptor_mama_fi = 36000,
-        raptor_mama_el = 36000,
-        raptor_mama_ac = 36000,
-    }
-
-    local nbHpScale = 1
-    if nbHpMult > 1.3 then
-        nbHpScale = nbHpMult / 1.3
-    end
-
-    local oldUnitDef_Post = UnitDef_Post
-
-    function UnitDef_Post(unitName, unitDef)
-        if oldUnitDef_Post then
-            oldUnitDef_Post(unitName, unitDef)
-        end
-
-        for matronaName, baseCost in pairs(newCosts) do
-            if UnitDefs[matronaName] then
-                UnitDefs[matronaName].metalcost =
-                    math.floor(baseCost * nbHpScale)
-            end
-        end
-    end
 end
