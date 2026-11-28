@@ -101,4 +101,43 @@ do
             },
         }, true)
     end
+
+    -- BAR sets every raptor's metal and energy cost from its health after
+    -- all tweaks run. Its later defs steps still call Spring.GetModOptions
+    -- (alldefs_post when the weapons load, and ModOptions_Post last), so
+    -- values set from a wrapper around it are the ones the game keeps.
+    -- NuttyL tweaks share one wrapper: rules first, then each unit's values.
+    local late = NuttyLLateValues
+    if not late then
+        late = { unitDefs = UnitDefs or {}, rules = {}, values = {} }
+        NuttyLLateValues = late
+        local function apply()
+            for _, rule in ipairs(late.rules) do
+                for unitName, unitDef in pairs(late.unitDefs) do
+                    rule(unitName, unitDef)
+                end
+            end
+            for unitName, values in pairs(late.values) do
+                local unitDef = late.unitDefs[unitName]
+                if unitDef then
+                    for key, value in pairs(values) do
+                        unitDef[key] = value
+                    end
+                end
+            end
+        end
+        local spring = Spring
+        local getModOptions = spring and spring.GetModOptions
+        if getModOptions then
+            pcall(function()
+                spring.GetModOptions = function(...)
+                    pcall(apply)
+                    return getModOptions(...)
+                end
+            end)
+        end
+    end
+
+    -- Its eggs keep the value NuttyB gave it, not half its health
+    late.values[name] = { metalcost = 9000 }
 end

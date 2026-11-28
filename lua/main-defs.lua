@@ -269,9 +269,7 @@ for _, data in ipairs(clones) do
 end
 
 -- These were set in a UnitDef_Post hook, which BAR stopped calling on
--- 2026-04-11 (#7384), so they are set here instead. Metal and energy costs
--- are left to BAR: after all tweaks run it sets every raptor's from its
--- health, so a tweak cannot change them any more.
+-- 2026-04-11 (#7384), so they are set here instead, and the costs late.
 do
     local basehp = (
         unitDefs['raptor_land_swarmer_basic_t1_v1']
@@ -308,7 +306,6 @@ do
 
     local overrides = {
         raptor_hive_swarmer_basic = {
-            nochasecategory = 'OBJECT',
             icontype = 'raptor_land_swarmer_basic_t1_v1',
         },
         raptor_acidspawnling = {
@@ -350,6 +347,46 @@ do
             end
         end
     end
+
+    -- BAR sets every raptor's metal and energy cost from its health after
+    -- all tweaks run. Its later defs steps still call Spring.GetModOptions
+    -- (alldefs_post when the weapons load, and ModOptions_Post last), so
+    -- values set from a wrapper around it are the ones the game keeps.
+    -- NuttyL tweaks share one wrapper: rules first, then each unit's values.
+    local late = NuttyLLateValues
+    if not late then
+        late = { unitDefs = UnitDefs or {}, rules = {}, values = {} }
+        NuttyLLateValues = late
+        local function apply()
+            for _, rule in ipairs(late.rules) do
+                for unitName, unitDef in pairs(late.unitDefs) do
+                    rule(unitName, unitDef)
+                end
+            end
+            for unitName, values in pairs(late.values) do
+                local unitDef = late.unitDefs[unitName]
+                if unitDef then
+                    for key, value in pairs(values) do
+                        unitDef[key] = value
+                    end
+                end
+            end
+        end
+        local spring = Spring
+        local getModOptions = spring and spring.GetModOptions
+        if getModOptions then
+            pcall(function()
+                spring.GetModOptions = function(...)
+                    pcall(apply)
+                    return getModOptions(...)
+                end
+            end)
+        end
+    end
+
+    -- Hive Spawn eggs are worth more, so hives are worth farming
+    late.values.raptor_hive_swarmer_basic = { metalcost = 350 }
+    late.values.raptor_acidspawnling = { metalcost = 375, energycost = 600 }
 end
 
 -- Moved from eco-t3.lua, which only loads with the classic economy.

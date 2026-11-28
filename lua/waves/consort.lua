@@ -126,4 +126,49 @@ do
             },
         },
     }, true)
+
+    -- Metal cost rises with raptor health above 1.3x
+    local nbHpMult = baseHealth / 60000
+    local nbHpScale = 1
+    if nbHpMult > 1.3 then
+        nbHpScale = nbHpMult / 1.3
+    end
+
+    -- BAR sets every raptor's metal and energy cost from its health after
+    -- all tweaks run. Its later defs steps still call Spring.GetModOptions
+    -- (alldefs_post when the weapons load, and ModOptions_Post last), so
+    -- values set from a wrapper around it are the ones the game keeps.
+    -- NuttyL tweaks share one wrapper: rules first, then each unit's values.
+    local late = NuttyLLateValues
+    if not late then
+        late = { unitDefs = UnitDefs or {}, rules = {}, values = {} }
+        NuttyLLateValues = late
+        local function apply()
+            for _, rule in ipairs(late.rules) do
+                for unitName, unitDef in pairs(late.unitDefs) do
+                    rule(unitName, unitDef)
+                end
+            end
+            for unitName, values in pairs(late.values) do
+                local unitDef = late.unitDefs[unitName]
+                if unitDef then
+                    for key, value in pairs(values) do
+                        unitDef[key] = value
+                    end
+                end
+            end
+        end
+        local spring = Spring
+        local getModOptions = spring and spring.GetModOptions
+        if getModOptions then
+            pcall(function()
+                spring.GetModOptions = function(...)
+                    pcall(apply)
+                    return getModOptions(...)
+                end
+            end)
+        end
+    end
+
+    late.values.raptor_consort = { metalcost = math.floor(45000 * nbHpScale) }
 end
