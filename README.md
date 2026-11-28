@@ -39,7 +39,19 @@ the `/ (root)` folder. There is no build step: the files here are the site.
 | `js/minify.js`     | Strips comments and spaces from Lua                      |
 | `js/encode.js`     | Base64URL encoding                                       |
 | `js/schedule.js`   | Wave anger windows for the timeline                      |
+| `js/presets.js`    | Preset matching, checks, and the export file format      |
 | `js/app.js`        | The page itself                                          |
+
+## Presets
+
+- A preset covers every setting except the map and the lobby name tag. The
+  built-in presets in `js/config.js` list only what differs from the defaults.
+- **Custom** is highlighted whenever the settings match no preset. Clicking it
+  brings back your own settings from before you picked a preset.
+- **Save as preset** stores the current settings in the browser's local
+  storage (`js/presets.js`), on that browser only. Each preset can be exported,
+  or all at once with **Export all**, as a JSON file; **Import** adds presets
+  from such a file, checking every value.
 
 ## Common changes
 

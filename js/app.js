@@ -19,6 +19,18 @@ import {
     generateCommands,
     getDefaultLobbyNameTag,
 } from './generator.js';
+import {
+    cleanPresetName,
+    describePreset,
+    fullPresetSettings,
+    MAX_PRESET_NAME,
+    MAX_USER_PRESETS,
+    matchesPreset,
+    parsePresetFile,
+    presetFile,
+    presetSettings,
+    sanitizeConfiguration,
+} from './presets.js';
 import { formatWindow, resolveWindow } from './schedule.js';
 
 const STORAGE_KEY = 'nuttyl-configurator';
@@ -54,75 +66,89 @@ const uid = (prefix) => `${prefix}-${++idCounter}`;
 
 // ── State ────────────────────────────────────────────────
 
-const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+const PRESETS_KEY = 'nuttyl-configurator-presets';
+const SELECTION_KEY = 'nuttyl-configurator-selection';
 
-/** Keeps only valid values from saved settings; anything else gets the default */
-function sanitize(raw) {
-    const config = structuredClone(DEFAULT_CONFIGURATION);
-    if (!raw || typeof raw !== 'object') return config;
-    for (const [key, limit] of Object.entries(NUMBER_LIMITS)) {
-        const value = raw[key];
-        if (typeof value === 'number' && value >= limit.min && value <= limit.max) {
-            config[key] = value;
-        }
-    }
-    for (const key of Object.keys(TOGGLES)) {
-        if (typeof raw[key] === 'boolean') config[key] = raw[key];
-    }
-    if (has(MAPS, raw.gameMap)) config.gameMap = raw.gameMap;
-    if (has(START_OPTIONS, raw.start)) config.start = raw.start;
-    if (has(MILITARY_TIERS, raw.enabledMilitaryTiers)) {
-        config.enabledMilitaryTiers = raw.enabledMilitaryTiers;
-    }
-    if (has(EFFECTS_REDUCTION, raw.effectsReduction)) {
-        config.effectsReduction = raw.effectsReduction;
-    }
-    if (raw.unitLauncher === 'none' || has(UNIT_LAUNCHERS, raw.unitLauncher)) {
-        config.unitLauncher = raw.unitLauncher;
-    }
-    if (raw.extraEco === 'none' || has(ECO_EXTRAS, raw.extraEco)) {
-        config.extraEco = raw.extraEco;
-    }
-    if (typeof raw.lobbyName === 'string') config.lobbyName = raw.lobbyName.slice(0, 120);
-    if (Array.isArray(raw.waves)) {
-        config.waves = WAVES.map((w) => w.id).filter((id) => raw.waves.includes(id));
-    }
-    return config;
-}
-
-function loadConfiguration() {
+// Browser storage can be blocked; the page then works for the visit only
+function readStorage(key) {
     try {
-        return sanitize(JSON.parse(localStorage.getItem(STORAGE_KEY)));
+        return JSON.parse(localStorage.getItem(key));
     } catch {
-        return structuredClone(DEFAULT_CONFIGURATION);
+        return null;
     }
 }
 
-function saveConfiguration() {
+function writeStorage(key, value) {
     try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        localStorage.setItem(key, JSON.stringify(value));
+        return true;
     } catch {
-        // Storage can be blocked; the page still works without it
+        return false;
     }
 }
 
-let config = loadConfiguration();
+let config = sanitizeConfiguration(readStorage(STORAGE_KEY));
 let luaFiles = null;
 let loadState = { status: 'loading' };
 /** Functions that copy config values back into the inputs */
 const syncers = [];
 
-function sameValue(a, b) {
-    if (Array.isArray(a) && Array.isArray(b)) {
-        return a.length === b.length && a.every((item) => b.includes(item));
-    }
-    return a === b;
+function saveConfiguration() {
+    writeStorage(STORAGE_KEY, config);
 }
 
+/** Your presets: { id, name, configuration } with every preset setting */
+function loadUserPresets() {
+    const saved = readStorage(PRESETS_KEY);
+    if (!Array.isArray(saved)) return [];
+    return saved.slice(0, MAX_USER_PRESETS).flatMap((preset) => {
+        const name = cleanPresetName(preset?.name);
+        if (!name || typeof preset.id !== 'string' || !preset.configuration) return [];
+        return [{ id: preset.id, name, configuration: presetSettings(sanitizeConfiguration(preset.configuration)) }];
+    });
+}
+
+let userPresets = loadUserPresets();
+
+function saveUserPresets() {
+    return writeStorage(PRESETS_KEY, userPresets);
+}
+
+// The preset picked last, and your own settings from before you picked it
+const savedSelection = readStorage(SELECTION_KEY) ?? {};
+let selectedPresetId = typeof savedSelection.presetId === 'string' ? savedSelection.presetId : null;
+let lastCustom =
+    savedSelection.lastCustom && typeof savedSelection.lastCustom === 'object'
+        ? presetSettings(sanitizeConfiguration(savedSelection.lastCustom))
+        : null;
+
+function saveSelection() {
+    writeStorage(SELECTION_KEY, { presetId: selectedPresetId, lastCustom });
+}
+
+const allPresets = () => [...PRESETS, ...userPresets];
+
+/**
+ * The preset the settings match: the one picked last while it still
+ * matches, otherwise the first that does. None means Custom.
+ */
 function activePreset() {
-    return PRESETS.find((preset) =>
-        Object.entries(preset.configuration).every(([key, value]) => sameValue(config[key], value))
-    );
+    const presets = allPresets();
+    const picked = presets.find((preset) => preset.id === selectedPresetId);
+    if (picked && matchesPreset(config, picked)) return picked;
+    return presets.find((preset) => matchesPreset(config, preset)) ?? null;
+}
+
+/** Remembers your own settings before switching away from them */
+function rememberCustom() {
+    if (!activePreset()) lastCustom = presetSettings(config);
+}
+
+function applyPreset(preset) {
+    rememberCustom();
+    selectedPresetId = preset.id;
+    saveSelection();
+    setConfig(fullPresetSettings(preset), { syncInputs: true });
 }
 
 function setConfig(changes, { syncInputs = false } = {}) {
@@ -297,38 +323,294 @@ function card(title, ...children) {
 
 // ── Sections ─────────────────────────────────────────────
 
-let presetButtons = [];
+const presetUi = {};
+
+function presetCard(preset, description, onclick) {
+    return h(
+        'button',
+        { type: 'button', class: 'preset', 'data-preset': preset.id, 'aria-pressed': 'false', onclick },
+        h('span', { class: 'preset-name' }, h('span', { text: preset.name }), h('span', { class: 'preset-state' })),
+        h('span', { class: 'preset-description', text: description })
+    );
+}
+
+function setPresetStatus(message, isError = false) {
+    presetUi.status.textContent = message;
+    presetUi.status.className = isError ? 'preset-status error' : 'preset-status';
+}
+
+function downloadFile(filename, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const link = h('a', { href: url, download: filename });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'preset';
+
+/** A name that isn't taken: "Name", then "Name (2)", "Name (3)"... */
+function freeName(name) {
+    const taken = new Set(allPresets().map((p) => p.name.toLowerCase()).concat('custom'));
+    if (!taken.has(name.toLowerCase())) return name;
+    for (let i = 2; ; i++) {
+        const suffix = ` (${i})`;
+        const candidate = name.slice(0, MAX_PRESET_NAME - suffix.length) + suffix;
+        if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+}
+
+const newPresetId = () => `user-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+function savePreset() {
+    const name = cleanPresetName(presetUi.nameInput.value);
+    if (!name) {
+        setPresetStatus('Give the preset a name.', true);
+        return;
+    }
+    const lower = name.toLowerCase();
+    if (lower === 'custom' || PRESETS.some((p) => p.name.toLowerCase() === lower)) {
+        setPresetStatus(`"${name}" is a built-in preset; pick another name.`, true);
+        return;
+    }
+    const existing = userPresets.find((p) => p.name.toLowerCase() === lower);
+    if (!existing && userPresets.length >= MAX_USER_PRESETS) {
+        setPresetStatus(`You have ${MAX_USER_PRESETS} presets; delete one first.`, true);
+        return;
+    }
+    const configuration = presetSettings(config);
+    if (existing) {
+        existing.configuration = configuration;
+        selectedPresetId = existing.id;
+    } else {
+        const preset = { id: newPresetId(), name, configuration };
+        userPresets.push(preset);
+        selectedPresetId = preset.id;
+    }
+    const stored = saveUserPresets();
+    saveSelection();
+    toggleSaveForm(false);
+    renderUserPresets();
+    refresh();
+    setPresetStatus(
+        stored
+            ? `${existing ? 'Updated' : 'Saved'} "${existing ? existing.name : name}".`
+            : `Saved "${name}" for this visit only: your browser blocks storage. Export it to keep it.`,
+        !stored
+    );
+}
+
+function toggleSaveForm(show) {
+    presetUi.saveForm.hidden = !show;
+    if (show) {
+        presetUi.nameInput.value = '';
+        presetUi.nameInput.focus();
+        setPresetStatus('');
+    }
+}
+
+function deletePreset(preset) {
+    userPresets = userPresets.filter((p) => p !== preset);
+    if (selectedPresetId === preset.id) selectedPresetId = null;
+    saveUserPresets();
+    saveSelection();
+    renderUserPresets();
+    refresh();
+    setPresetStatus(`Deleted "${preset.name}".`);
+}
+
+async function importPresets(file) {
+    presetUi.fileInput.value = '';
+    if (!file) return;
+    if (file.size > 256 * 1024) {
+        setPresetStatus("That file is too big to be a preset file.", true);
+        return;
+    }
+    let imported;
+    try {
+        imported = parsePresetFile(await file.text());
+    } catch (error) {
+        setPresetStatus(error.message, true);
+        return;
+    }
+    const room = MAX_USER_PRESETS - userPresets.length;
+    const added = imported.slice(0, Math.max(0, room)).map((preset) => ({
+        id: newPresetId(),
+        name: freeName(preset.name),
+        configuration: preset.configuration,
+    }));
+    userPresets.push(...added);
+    const stored = saveUserPresets();
+    renderUserPresets();
+    refresh();
+    const skipped = imported.length - added.length;
+    const count = (n) => `${n} preset${n === 1 ? '' : 's'}`;
+    setPresetStatus(
+        [
+            added.length > 0 ? `Imported ${count(added.length)}.` : '',
+            skipped > 0 ? `${count(skipped)} didn't fit: you can keep ${MAX_USER_PRESETS}.` : '',
+            !stored && added.length > 0 ? 'Your browser blocks storage, so they last for this visit only.' : '',
+        ]
+            .filter(Boolean)
+            .join(' '),
+        added.length === 0 || !stored
+    );
+}
+
+/** Your presets, each with Export and Delete */
+function renderUserPresets() {
+    presetUi.userButtons = [];
+    presetUi.userList.replaceChildren(
+        ...userPresets.map((preset) => {
+            const button = presetCard(preset, describePreset(preset.configuration), () => applyPreset(preset));
+            presetUi.userButtons.push({ preset, button });
+            const remove = h('button', { type: 'button', class: 'link-button', text: 'Delete' });
+            let confirmTimer;
+            remove.addEventListener('click', () => {
+                if (remove.dataset.confirm) {
+                    clearTimeout(confirmTimer);
+                    deletePreset(preset);
+                    return;
+                }
+                remove.dataset.confirm = 'yes';
+                remove.textContent = 'Click again to delete';
+                remove.classList.add('danger');
+                confirmTimer = setTimeout(() => {
+                    delete remove.dataset.confirm;
+                    remove.textContent = 'Delete';
+                    remove.classList.remove('danger');
+                }, 4000);
+            });
+            return h(
+                'div',
+                { class: 'user-preset' },
+                button,
+                h(
+                    'div',
+                    { class: 'preset-actions' },
+                    h('button', {
+                        type: 'button',
+                        class: 'link-button',
+                        text: 'Export',
+                        onclick: () => downloadFile(`nuttyl-preset-${slug(preset.name)}.json`, presetFile([preset])),
+                    }),
+                    remove
+                )
+            );
+        })
+    );
+    presetUi.userSection.hidden = userPresets.length === 0;
+    presetUi.exportAll.disabled = userPresets.length === 0;
+}
 
 function presetsSection() {
-    presetButtons = PRESETS.map((preset) =>
-        h(
-            'button',
-            {
-                type: 'button',
-                class: 'preset',
-                'data-preset': preset.id,
-                'aria-pressed': 'false',
-                onclick: () => setConfig(structuredClone(preset.configuration), { syncInputs: true }),
-            },
-            h('span', { class: 'preset-name' }, preset.name, h('span', { class: 'preset-state' })),
-            h('span', { class: 'preset-description', text: preset.description })
-        )
+    presetUi.builtInButtons = PRESETS.map((preset) => ({
+        preset,
+        button: presetCard(preset, preset.description, () => applyPreset(preset)),
+    }));
+    presetUi.custom = presetCard({ id: 'custom', name: 'Custom' }, '', () => {
+        if (activePreset() && lastCustom) {
+            selectedPresetId = null;
+            saveSelection();
+            setConfig(structuredClone(lastCustom), { syncInputs: true });
+        }
+    });
+    presetUi.custom.classList.add('preset-custom');
+
+    presetUi.status = h('p', { class: 'preset-status', 'aria-live': 'polite' });
+    presetUi.nameInput = h('input', {
+        type: 'text',
+        maxlength: String(MAX_PRESET_NAME),
+        placeholder: 'Preset name',
+        'aria-label': 'Preset name',
+        autocomplete: 'off',
+    });
+    presetUi.nameInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') savePreset();
+        if (event.key === 'Escape') toggleSaveForm(false);
+    });
+    presetUi.saveForm = h(
+        'div',
+        { class: 'save-form', hidden: true },
+        presetUi.nameInput,
+        h('button', { type: 'button', class: 'button small', text: 'Save', onclick: savePreset }),
+        h('button', { type: 'button', class: 'button subtle small', text: 'Cancel', onclick: () => toggleSaveForm(false) })
     );
+    presetUi.fileInput = h('input', {
+        type: 'file',
+        accept: '.json,application/json',
+        class: 'visually-hidden',
+        tabindex: '-1',
+        'aria-hidden': 'true',
+        onchange: () => importPresets(presetUi.fileInput.files[0]),
+    });
+    presetUi.exportAll = h('button', {
+        type: 'button',
+        class: 'button subtle small',
+        text: 'Export all',
+        title: 'Download your presets as a file',
+        onclick: () => downloadFile('nuttyl-presets.json', presetFile(userPresets)),
+    });
+    presetUi.userList = h('div', { class: 'presets' });
+    presetUi.userSection = h('div', { class: 'stack' }, h('h3', { class: 'presets-subtitle', text: 'Your presets' }), presetUi.userList);
+    renderUserPresets();
+
     return h(
         'section',
         { class: 'card' },
-        h('h2', { text: 'Presets' }),
-        h('div', { class: 'presets' }, presetButtons)
+        h(
+            'div',
+            { class: 'card-header' },
+            h('h2', { text: 'Presets' }),
+            h(
+                'div',
+                { class: 'preset-tools' },
+                h('button', {
+                    type: 'button',
+                    class: 'button subtle small',
+                    text: 'Save as preset',
+                    title: 'Save the current settings as your own preset',
+                    onclick: () => toggleSaveForm(presetUi.saveForm.hidden),
+                }),
+                h('button', {
+                    type: 'button',
+                    class: 'button subtle small',
+                    text: 'Import',
+                    title: 'Add presets from a file',
+                    onclick: () => presetUi.fileInput.click(),
+                }),
+                presetUi.exportAll,
+                presetUi.fileInput
+            )
+        ),
+        h(
+            'div',
+            { class: 'stack' },
+            presetUi.saveForm,
+            h('div', { class: 'presets' }, presetUi.builtInButtons.map((b) => b.button), presetUi.custom),
+            presetUi.userSection,
+            presetUi.status
+        )
     );
 }
 
 function refreshPresets() {
     const active = activePreset();
-    PRESETS.forEach((preset, i) => {
-        const isActive = preset === active;
-        presetButtons[i].setAttribute('aria-pressed', String(isActive));
-        presetButtons[i].querySelector('.preset-state').textContent = isActive ? 'Selected' : '';
-    });
+    const mark = (button, isActive) => {
+        button.setAttribute('aria-pressed', String(isActive));
+        button.querySelector('.preset-state').textContent = isActive ? 'Selected' : '';
+    };
+    for (const { preset, button } of [...presetUi.builtInButtons, ...presetUi.userButtons]) {
+        mark(button, preset === active);
+    }
+    mark(presetUi.custom, !active);
+    presetUi.custom.disabled = Boolean(active) && !lastCustom;
+    presetUi.custom.querySelector('.preset-description').textContent = !active
+        ? 'Your own settings, not matching any preset'
+        : lastCustom
+          ? 'Back to your own settings from before'
+          : 'Change any setting to make your own';
 }
 
 let lobbyInput;
@@ -848,9 +1130,12 @@ function start() {
         h('div', { class: 'grid-2' }, extrasSection(), performanceSection())
     );
     buildCommandsPanel(document.getElementById('commands'));
-    document.getElementById('reset').addEventListener('click', () =>
-        setConfig(structuredClone(DEFAULT_CONFIGURATION), { syncInputs: true })
-    );
+    document.getElementById('reset').addEventListener('click', () => {
+        rememberCustom();
+        selectedPresetId = null;
+        saveSelection();
+        setConfig(structuredClone(DEFAULT_CONFIGURATION), { syncInputs: true });
+    });
     const sourceLink = document.getElementById('source-link');
     sourceLink.href = `https://github.com/${REPOSITORY}/tree/${encodePath(ref)}`;
     refresh();

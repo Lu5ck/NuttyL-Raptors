@@ -80,6 +80,11 @@
     box-sizing: border-box;
 }
 
+/* Layout rules must never show what the page has hidden */
+[hidden] {
+    display: none !important;
+}
+
 html {
     -webkit-text-size-adjust: 100%;
 }
@@ -515,9 +520,93 @@ select {
     font-size: 0.85rem;
 }
 
+.preset:disabled {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.preset:disabled:hover {
+    border-color: var(--border-strong);
+}
+
+/* Custom: not a preset, so it gets a dashed edge */
+.preset-custom {
+    border-style: dashed;
+}
+
+.preset-custom[aria-pressed='true'] {
+    border-style: solid;
+}
+
+.presets-subtitle {
+    font-size: 0.95rem;
+    margin-top: 4px;
+}
+
+.user-preset {
+    display: grid;
+    gap: 4px;
+    align-content: start;
+}
+
+.user-preset .preset {
+    height: 100%;
+}
+
+.preset-actions {
+    display: flex;
+    gap: 12px;
+    padding: 0 4px;
+}
+
+.link-button {
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+    background: none;
+    border: 0;
+    padding: 2px 0;
+    cursor: pointer;
+}
+
+.link-button:hover {
+    text-decoration: underline;
+}
+
+.link-button.danger {
+    color: var(--danger);
+}
+
+.save-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.save-form input {
+    flex: 1 1 200px;
+    width: auto;
+}
+
+.preset-status {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.preset-status:empty {
+    display: none;
+}
+
+.preset-status.error {
+    color: var(--danger);
+}
+
 /* ── Waves ───────────────────────────────────────────── */
 
-.wave-tools {
+.wave-tools,
+.preset-tools {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
