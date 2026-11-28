@@ -342,7 +342,7 @@ export const DEFAULT_CONFIGURATION = {
     gameMap: 'Full Metal Plate (12P)',
     start: 'No rush',
     lobbyName: '',
-    queenCount: 20,
+    queenCount: 12,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
     waves: [],
@@ -366,7 +366,7 @@ export const DEFAULT_CONFIGURATION = {
 
 /** The Normal preset; the other presets change only what they list */
 const NORMAL = {
-    queenCount: 20,
+    queenCount: 12,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
     incomeMult: 1,
@@ -402,14 +402,19 @@ export const PRESETS = [
         id: 'normal',
         name: 'Normal',
         description:
-            '20 queens, 1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
+            '12 queens, 1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
         configuration: NORMAL,
     },
     {
         id: 'hard',
         name: 'Hard',
-        description: 'Normal with 2× raptor and queen HP',
-        configuration: { ...NORMAL, raptorHpMult: 2, queenHpMult: 2 },
+        description: 'Normal with 20 queens and 2× raptor and queen HP',
+        configuration: {
+            ...NORMAL,
+            queenCount: 20,
+            raptorHpMult: 2,
+            queenHpMult: 2,
+        },
     },
     {
         id: 'very-hard',
@@ -417,6 +422,7 @@ export const PRESETS = [
         description: 'Hard with the five Mini Bosses waves',
         configuration: {
             ...NORMAL,
+            queenCount: 20,
             raptorHpMult: 2,
             queenHpMult: 2,
             waves: MINI_BOSSES_WAVES,
