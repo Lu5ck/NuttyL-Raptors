@@ -1,10 +1,10 @@
 -- Wave.AirKamikazeT2
--- Wave Challenge wave: a short burst of 55-strong T2 kamikaze flyer squads
+-- Wave Challenge wave: short bursts of 55-strong T2 kamikaze flyer squads
 -- Authors: BackBash
 -- https://github.com/nuttyb-community/nuttyb
 
 do
-    local unitDefs = UnitDefs or {}
+    local unitDefs, tableMerge = UnitDefs or {}, table.merge
 
     local function pveSquad(
         minAnger,
@@ -28,9 +28,54 @@ do
         }
     end
 
-    table.mergeInPlace(unitDefs, {
-        raptor_air_kamikaze_basic_t2_v1 = {
-            customparams = pveSquad(100, 105, 'berserk', 'basic', 55, 2),
+    -- BAR reads one anger window per unit, so each later burst flies as a
+    -- copy of the kamikaze flyer. BAR gives the original its kamikaze rush
+    -- by name; the copies get it from 'kamikaze', which also adds the
+    -- berserk reaction the original gets from 'berserk'.
+    local base = 'raptor_air_kamikaze_basic_t2_v1'
+    local bursts = {
+        { name = base, minAnger = 100, maxAnger = 105, behavior = 'berserk' },
+        {
+            name = base .. '_wave2',
+            minAnger = 112,
+            maxAnger = 117,
+            behavior = 'kamikaze',
         },
-    }, true)
+        {
+            name = base .. '_wave3',
+            minAnger = 124,
+            maxAnger = 129,
+            behavior = 'kamikaze',
+        },
+    }
+
+    if unitDefs[base] then
+        for _, burst in ipairs(bursts) do
+            if not unitDefs[burst.name] then
+                unitDefs[burst.name] = tableMerge(unitDefs[base], {
+                    icontype = base,
+                    customparams = {
+                        i18n_en_humanname = 'Flying Kamikaze',
+                        i18n_en_tooltip = 'Flying bomb',
+                    },
+                })
+            end
+        end
+
+        for _, burst in ipairs(bursts) do
+            local unitDef = unitDefs[burst.name]
+            unitDef.customparams = unitDef.customparams or {}
+            table.mergeInPlace(
+                unitDef.customparams,
+                pveSquad(
+                    burst.minAnger,
+                    burst.maxAnger,
+                    burst.behavior,
+                    'basic',
+                    55,
+                    2
+                )
+            )
+        end
+    end
 end
