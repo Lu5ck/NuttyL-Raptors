@@ -11,6 +11,7 @@ import {
     EFFECTS_REDUCTION,
     LUA_PRIORITIES,
     MAPS,
+    MAX_PASTE_SIZE,
     MAX_SLOT_SIZE,
     MAX_SLOTS_PER_TYPE,
     MILITARY_TIERS,
@@ -271,6 +272,34 @@ export function packLuaSources(sources, type) {
     });
 }
 
+// ── Paste parts ──────────────────────────────────────────
+
+const byteLength = (text) => new TextEncoder().encode(text).length;
+
+/**
+ * Splits commands, in order, into parts the lobby chat takes in one paste.
+ * A command is never cut; a part holds whole lines joined by newlines.
+ */
+export function splitIntoParts(commands, maxBytes = MAX_PASTE_SIZE) {
+    const parts = [];
+    let current = [];
+    let size = 0;
+    for (const command of commands) {
+        const bytes = byteLength(command);
+        const added = current.length > 0 ? bytes + 1 : bytes; // + newline
+        if (current.length > 0 && size + added > maxBytes) {
+            parts.push(current.join('\n'));
+            current = [command];
+            size = bytes;
+        } else {
+            current.push(command);
+            size += added;
+        }
+    }
+    if (current.length > 0) parts.push(current.join('\n'));
+    return parts;
+}
+
 function priorityOf(ref) {
     return LUA_PRIORITIES[cleanLuaPath(ref)] ?? DEFAULT_LUA_PRIORITY;
 }
@@ -306,9 +335,11 @@ export function generateCommands(config, luaFiles, presetName) {
     const tweakunits = packLuaSources(resolveSorted(mapped.tweakunits, luaFiles), 'tweakunits');
 
     const commands = [...plain, ...tweakdefs, ...tweakunits];
+    const lines = commands.map((c) => c.command);
     return {
         commands,
-        text: commands.map((c) => c.command).join('\n'),
+        text: lines.join('\n'),
+        parts: splitIntoParts(lines),
         slotUsage: {
             tweakdefs: { used: tweakdefs.length, total: MAX_SLOTS_PER_TYPE },
             tweakunits: { used: tweakunits.length, total: MAX_SLOTS_PER_TYPE },

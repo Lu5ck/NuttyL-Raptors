@@ -4,6 +4,7 @@ import {
     ECO_EXTRAS,
     EFFECTS_REDUCTION,
     MAPS,
+    MAX_PASTE_SIZE,
     MILITARY_TIERS,
     MINI_BOSSES_WAVES,
     NUMBER_LIMITS,
@@ -602,8 +603,8 @@ function buildCommandsPanel(root) {
     panel.status = h('div', { class: 'status', role: 'status' });
     panel.defs = meter('Tweakdefs slots');
     panel.units = meter('Tweakunits slots');
-    panel.copy = h('button', { type: 'button', class: 'button block', text: 'Copy commands', onclick: copyCommands });
-    panel.copyNote = h('span', { class: 'field-hint', 'aria-live': 'polite', text: 'Paste them into the chat of a lobby you host.' });
+    panel.copyArea = h('div', { class: 'copy-area' });
+    panel.copyNote = h('span', { class: 'field-hint', 'aria-live': 'polite' });
     panel.alert = h('div', { hidden: true });
     panel.output = h('textarea', { class: 'output', readonly: true, rows: '12', spellcheck: 'false', 'aria-label': 'Generated commands' });
     panel.slotList = h('ol');
@@ -612,7 +613,7 @@ function buildCommandsPanel(root) {
         h('h2', { id: 'commands-title', text: 'Commands' }),
         panel.status,
         h('div', { class: 'meters' }, panel.defs.el, panel.units.el),
-        h('div', { class: 'stack' }, panel.copy, panel.copyNote, panel.alert),
+        h('div', { class: 'stack' }, panel.copyArea, panel.copyNote, panel.alert),
         panel.output,
         panel.slots
     );
@@ -624,27 +625,93 @@ function showAlert(title, message, action) {
     panel.alert.replaceChildren(h('strong', { text: title }), message, action ?? '');
 }
 
+const PASTE_HINT = 'Paste them into the chat of a lobby you host.';
+/** The parts the copy buttons were built for, and which have been copied */
+let shownParts = null;
+const copiedParts = new Set();
 let copyTimer;
 
-async function copyCommands() {
-    const text = panel.output.value;
-    if (!text) return;
+/** Copies text, or selects it in the command box when the clipboard is blocked */
+async function copyText(text) {
     try {
         await navigator.clipboard.writeText(text);
-        panel.copy.textContent = 'Copied!';
-        panel.copy.classList.add('copied');
-        panel.copyNote.textContent = 'Copied. Paste them into the chat of a lobby you host.';
-        clearTimeout(copyTimer);
-        copyTimer = setTimeout(() => {
-            panel.copy.textContent = 'Copy commands';
-            panel.copy.classList.remove('copied');
-            panel.copyNote.textContent = 'Paste them into the chat of a lobby you host.';
-        }, 2000);
+        return true;
     } catch {
+        panel.output.value = text;
         panel.output.focus();
         panel.output.select();
-        panel.copyNote.textContent = "Couldn't copy automatically. The commands are selected: press Ctrl+C (⌘C on a Mac).";
+        panel.copyNote.textContent =
+            "Couldn't copy automatically. It is selected in the box below: press Ctrl+C (⌘C on a Mac).";
+        return false;
     }
+}
+
+function singleCopyButton(text) {
+    const button = h('button', {
+        type: 'button',
+        class: 'button block',
+        text: 'Copy commands',
+        disabled: !text,
+    });
+    button.addEventListener('click', async () => {
+        if (!(await copyText(text))) return;
+        button.textContent = 'Copied!';
+        button.classList.add('copied');
+        panel.copyNote.textContent = `Copied. ${PASTE_HINT}`;
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+            button.textContent = 'Copy commands';
+            button.classList.remove('copied');
+            panel.copyNote.textContent = PASTE_HINT;
+        }, 2000);
+    });
+    return button;
+}
+
+/**
+ * One copy button, or one per part when the commands are bigger than the
+ * lobby chat takes at once. The next part to copy is highlighted.
+ */
+function renderCopyButtons(parts) {
+    const same =
+        shownParts && parts && shownParts.length === parts.length && shownParts.every((p, i) => p === parts[i]);
+    if (same) return;
+    shownParts = parts;
+    copiedParts.clear();
+    clearTimeout(copyTimer);
+
+    if (!parts || parts.length <= 1) {
+        panel.copyArea.className = 'copy-area';
+        panel.copyArea.replaceChildren(singleCopyButton(parts?.[0]));
+        panel.copyNote.textContent = PASTE_HINT;
+        return;
+    }
+
+    const total = parts.length;
+    const buttons = parts.map((part, i) => {
+        const label = `Copy part ${i + 1} of ${total}`;
+        const button = h('button', { type: 'button', class: 'button part', text: label });
+        button.addEventListener('click', async () => {
+            if (!(await copyText(part))) return;
+            copiedParts.add(i);
+            button.textContent = `Part ${i + 1} copied ✓`;
+            button.classList.add('copied');
+            markNext();
+            panel.copyNote.textContent =
+                i + 1 < total
+                    ? `Part ${i + 1} copied. Paste it into the lobby chat and press Enter, then copy part ${i + 2}.`
+                    : `Part ${i + 1}, the last, copied. Paste it into the lobby chat and press Enter.`;
+        });
+        return button;
+    });
+    const markNext = () => {
+        const next = buttons.findIndex((_b, i) => !copiedParts.has(i));
+        buttons.forEach((b, i) => b.classList.toggle('next', i === next));
+    };
+    markNext();
+    panel.copyArea.className = 'copy-area parts';
+    panel.copyArea.replaceChildren(...buttons);
+    panel.copyNote.textContent = `The lobby chat takes up to ${MAX_PASTE_SIZE.toLocaleString('en-US')} characters at a time, and sending more at once can get you disconnected, so the commands come in ${total} parts. Paste each part and press Enter before copying the next.`;
 }
 
 const shortName = (ref) => ref.replace(/^lua\//, '').replace(/\.lua(\{.*\})?$/, '$1');
@@ -654,13 +721,13 @@ function refreshCommands() {
 
     if (loadState.status === 'loading') {
         panel.status.textContent = `Loading Lua from ${ref}…`;
-        panel.copy.disabled = true;
+        renderCopyButtons(null);
         panel.output.value = '';
         return;
     }
     if (loadState.status === 'error') {
         panel.status.textContent = '';
-        panel.copy.disabled = true;
+        renderCopyButtons(null);
         panel.output.value = '';
         showAlert(
             "Couldn't load the Lua files",
@@ -676,7 +743,7 @@ function refreshCommands() {
     try {
         const result = generateCommands(config, luaFiles, activePreset()?.name);
         panel.output.value = result.text;
-        panel.copy.disabled = false;
+        renderCopyButtons(result.parts);
         panel.defs.set(result.slotUsage.tweakdefs.used, result.slotUsage.tweakdefs.total);
         panel.units.set(result.slotUsage.tweakunits.used, result.slotUsage.tweakunits.total);
         panel.slotList.replaceChildren(
@@ -688,7 +755,7 @@ function refreshCommands() {
         );
     } catch (error) {
         panel.output.value = '';
-        panel.copy.disabled = true;
+        renderCopyButtons(null);
         showAlert("Couldn't generate the commands", error.message);
     }
 }

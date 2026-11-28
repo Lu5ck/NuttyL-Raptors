@@ -21,6 +21,10 @@ the `/ (root)` folder. There is no build step: the files here are the site.
 - Selected options become `!bset tweakdefsN` / `!bset tweakunitsN` commands:
   files are filled in (`TPL_` placeholders), sorted by load order, minified
   and packed into as few slots as fit, each under 16,000 characters.
+- The copy is split into parts of at most 20,000 characters (`MAX_PASTE_SIZE`),
+  without cutting a command. That is the most the BAR lobby chat sends in one
+  go: Chobby batches bigger pastes, and Teiserver disconnects players who send
+  too much at once ("Flood protection").
 - Settings are remembered in the browser.
 
 | File               | Holds                                                    |

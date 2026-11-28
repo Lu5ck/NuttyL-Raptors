@@ -431,6 +431,40 @@ select {
     background: var(--accent-hover);
 }
 
+.copy-area.parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.button.part {
+    background: var(--surface);
+    color: var(--text);
+    border-color: var(--border-strong);
+    font-size: 0.9rem;
+    padding: 9px 10px;
+}
+
+.button.part:hover {
+    background: var(--surface-2);
+}
+
+.button.part.next {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+}
+
+.button.part.next:hover {
+    background: var(--accent-hover);
+}
+
+.button.part.copied {
+    background: var(--accent-soft);
+    color: var(--text);
+    border-color: var(--accent);
+}
+
 /* ── Presets ─────────────────────────────────────────── */
 
 .presets {
@@ -641,6 +675,7 @@ select {
     display: grid;
     gap: 14px;
     max-height: calc(100vh - 32px);
+    overflow: auto;
     grid-template-rows: auto auto auto auto minmax(160px, 1fr) auto;
 }
 

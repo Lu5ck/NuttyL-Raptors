@@ -11,6 +11,13 @@ export const MAX_SLOT_SIZE = 16_000;
 export const MAX_SLOTS_PER_TYPE = 30;
 /** Room kept for the command prefix, e.g. '!bset tweakunits29 ' */
 export const COMMAND_PREFIX_RESERVE = 20;
+/**
+ * Largest paste the lobby chat takes in one go, in bytes, newlines included.
+ * Chobby sends bigger pastes in batches of this size every 4 seconds, since
+ * Teiserver disconnects players who send too much at once ("Flood
+ * protection"). Bigger pastes are split into parts of at most this size.
+ */
+export const MAX_PASTE_SIZE = 20_000;
 
 // ── Choices ──────────────────────────────────────────────
 
