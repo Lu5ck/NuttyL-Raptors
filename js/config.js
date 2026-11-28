@@ -194,7 +194,7 @@ export const TOGGLES = {
     isLegComXp: {
         label: 'Legion commander XP sharing',
         description:
-            "Turrets and combat units Legion commanders build start with the commander's experience and pass a share of theirs back, as Armada commanders always do",
+            "Turrets and combat units Legion commanders build start with the commander's experience and pass a share of theirs back, as Armada commanders always do; from level 4, their drones and bot cannons share at the same rate",
         tweakdefs: 'lua/commander-xp-leg.lua',
     },
     isCrossFactionT2: {
