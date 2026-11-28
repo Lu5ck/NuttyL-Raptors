@@ -11,13 +11,21 @@ export const MAX_SLOT_SIZE = 16_000;
 export const MAX_SLOTS_PER_TYPE = 30;
 /** Room kept for the command prefix, e.g. '!bset tweakunits29 ' */
 export const COMMAND_PREFIX_RESERVE = 20;
-/**
- * Largest paste the lobby chat takes in one go, in bytes, newlines included.
- * Chobby sends bigger pastes in batches of this size every 4 seconds, since
- * Teiserver disconnects players who send too much at once ("Flood
- * protection"). Bigger pastes are split into parts of at most this size.
- */
-export const MAX_PASTE_SIZE = 20_000;
+// ── Lobby flood limit ────────────────────────────────────
+// Teiserver allows 200 messages in a burst, then one more every 0.3 s, and
+// disconnects anyone who goes over ("Flood protection"). It counts each
+// network read: every chat line is sent separately, and a long line can
+// arrive as several packets.
+export const FLOOD_BURST = 200;
+export const FLOOD_REFILL_SECONDS = 0.3;
+/** Messages left unused for the lobby's own traffic */
+export const FLOOD_HEADROOM = 50;
+/** Bytes per network packet, so a long line counts once per this many bytes */
+export const PACKET_BYTES = 1400;
+// Chobby sends a paste bigger than this many bytes in batches of at most
+// that size, one batch every 4 seconds
+export const CHOBBY_BATCH_BYTES = 20_000;
+export const CHOBBY_BATCH_SECONDS = 4;
 
 // ── Choices ──────────────────────────────────────────────
 

@@ -21,10 +21,15 @@ the `/ (root)` folder. There is no build step: the files here are the site.
 - Selected options become `!bset tweakdefsN` / `!bset tweakunitsN` commands:
   files are filled in (`TPL_` placeholders), sorted by load order, minified
   and packed into as few slots as fit, each under 16,000 characters.
-- The copy is split into parts of at most 20,000 characters (`MAX_PASTE_SIZE`),
-  without cutting a command. That is the most the BAR lobby chat sends in one
-  go: Chobby batches bigger pastes, and Teiserver disconnects players who send
-  too much at once ("Flood protection").
+- Copying stays within the lobby's flood limit. Teiserver disconnects players
+  who send more than 200 messages in a burst (one more every 0.3 s), counting
+  each line separately and long lines once per network packet. The page
+  simulates, worst case, how the lobby client sends the paste (Chobby spreads
+  pastes over 20,000 bytes into batches every 4 s) and how Teiserver counts it.
+  When one paste is safe, which it is for every current setup, there is one
+  copy button; otherwise the commands come in parts, each unlocking only when
+  it is safe to send. The limits are the `FLOOD_*`, `PACKET_BYTES` and
+  `CHOBBY_*` values in `js/config.js`.
 - Settings are remembered in the browser.
 
 | File               | Holds                                                    |

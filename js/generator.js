@@ -11,10 +11,15 @@ import {
     EFFECTS_REDUCTION,
     LUA_PRIORITIES,
     MAPS,
-    MAX_PASTE_SIZE,
+    CHOBBY_BATCH_BYTES,
+    CHOBBY_BATCH_SECONDS,
+    FLOOD_BURST,
+    FLOOD_HEADROOM,
+    FLOOD_REFILL_SECONDS,
     MAX_SLOT_SIZE,
     MAX_SLOTS_PER_TYPE,
     MILITARY_TIERS,
+    PACKET_BYTES,
     START_OPTIONS,
     TOGGLES,
     UNIT_LAUNCHERS,
@@ -272,32 +277,109 @@ export function packLuaSources(sources, type) {
     });
 }
 
-// ── Paste parts ──────────────────────────────────────────
+// ── Pasting within the lobby flood limit ─────────────────
 
 const byteLength = (text) => new TextEncoder().encode(text).length;
 
+/** Most messages a paste may use: the burst minus what the lobby needs */
+const USABLE_ALLOWANCE = FLOOD_BURST - FLOOD_HEADROOM;
+
+/** Messages Teiserver may count for one chat line: one per packet */
+export function messageCost(line) {
+    // Sent as "SAYBATTLE <line>\n"
+    return Math.max(1, Math.ceil((byteLength(line) + 11) / PACKET_BYTES));
+}
+
 /**
- * Splits commands, in order, into parts the lobby chat takes in one paste.
- * A command is never cut; a part holds whole lines joined by newlines.
+ * When Chobby sends each line of a paste, in seconds after pasting: all at
+ * once, or for a paste over CHOBBY_BATCH_BYTES, in batches grouped the way
+ * Interface:SayBattleThrottled groups them.
  */
-export function splitIntoParts(commands, maxBytes = MAX_PASTE_SIZE) {
-    const parts = [];
+export function chobbySchedule(lines) {
+    if (byteLength(lines.join('\n')) <= CHOBBY_BATCH_BYTES) {
+        return lines.length > 0 ? [{ at: 0, lines }] : [];
+    }
+    const batches = [];
     let current = [];
     let size = 0;
-    for (const command of commands) {
-        const bytes = byteLength(command);
-        const added = current.length > 0 ? bytes + 1 : bytes; // + newline
-        if (current.length > 0 && size + added > maxBytes) {
-            parts.push(current.join('\n'));
-            current = [command];
-            size = bytes;
+    for (const line of lines) {
+        const lineSize = byteLength(line) + 1;
+        if (size + lineSize > CHOBBY_BATCH_BYTES && current.length > 0) {
+            batches.push(current);
+            current = [];
+            size = 0;
+        }
+        current.push(line);
+        size += lineSize;
+    }
+    if (current.length > 0) batches.push(current);
+    return batches.map((batch, i) => ({ at: i * CHOBBY_BATCH_SECONDS, lines: batch }));
+}
+
+/**
+ * Follows Teiserver's allowance through a paste, sending each batch's
+ * messages at the same instant (the worst case). `start` is the allowance
+ * when pasting. Returns the lowest it gets, what is left when the last
+ * batch goes out, and how long Chobby takes to send everything.
+ */
+export function simulateFlood(lines, start = USABLE_ALLOWANCE) {
+    let allowance = start;
+    let lowest = start;
+    let time = 0;
+    for (const batch of chobbySchedule(lines)) {
+        allowance = Math.min(USABLE_ALLOWANCE, allowance + (batch.at - time) / FLOOD_REFILL_SECONDS);
+        time = batch.at;
+        for (const line of batch.lines) allowance -= messageCost(line);
+        lowest = Math.min(lowest, allowance);
+    }
+    return { lowest, left: allowance, duration: time };
+}
+
+/**
+ * Splits commands, in order, into pastes that each stay within the flood
+ * limit, and works out how long to wait after one paste before the next:
+ * until Chobby has sent the previous one (a new large paste cancels the
+ * rest of the last) and the allowance has refilled enough.
+ * Usually everything fits in one paste.
+ */
+export function planPastes(lines) {
+    const fits = (part) => simulateFlood(part).lowest >= 0;
+    const groups = [];
+    let current = [];
+    for (const line of lines) {
+        if (current.length > 0 && !fits([...current, line])) {
+            groups.push(current);
+            current = [line];
         } else {
-            current.push(command);
-            size += added;
+            current.push(line);
         }
     }
-    if (current.length > 0) parts.push(current.join('\n'));
-    return parts;
+    if (current.length > 0) groups.push(current);
+
+    const pastes = [];
+    let previous = null;
+    for (const group of groups) {
+        // Allowance this paste needs: what it uses at its lowest point
+        const needed = USABLE_ALLOWANCE - simulateFlood(group).lowest;
+        let wait = 0;
+        let start = USABLE_ALLOWANCE;
+        if (previous) {
+            const refill = Math.max(0, needed - previous.left) * FLOOD_REFILL_SECONDS;
+            // At least a second after Chobby sends the previous paste's last batch
+            wait = Math.ceil(previous.duration + Math.max(1, refill));
+            // The least it can start with after that wait
+            start = needed;
+        }
+        const run = simulateFlood(group, start);
+        pastes.push({
+            text: group.join('\n'),
+            lines: group.length,
+            waitSeconds: wait,
+            sendSeconds: run.duration,
+        });
+        previous = run;
+    }
+    return pastes;
 }
 
 function priorityOf(ref) {
@@ -339,7 +421,7 @@ export function generateCommands(config, luaFiles, presetName) {
     return {
         commands,
         text: lines.join('\n'),
-        parts: splitIntoParts(lines),
+        pastes: planPastes(lines),
         slotUsage: {
             tweakdefs: { used: tweakdefs.length, total: MAX_SLOTS_PER_TYPE },
             tweakunits: { used: tweakunits.length, total: MAX_SLOTS_PER_TYPE },

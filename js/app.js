@@ -4,7 +4,6 @@ import {
     ECO_EXTRAS,
     EFFECTS_REDUCTION,
     MAPS,
-    MAX_PASTE_SIZE,
     MILITARY_TIERS,
     MINI_BOSSES_WAVES,
     NUMBER_LIMITS,
@@ -626,10 +625,10 @@ function showAlert(title, message, action) {
 }
 
 const PASTE_HINT = 'Paste them into the chat of a lobby you host.';
-/** The parts the copy buttons were built for, and which have been copied */
-let shownParts = null;
-const copiedParts = new Set();
+/** The pastes the copy buttons were built for */
+let shownPastes = null;
 let copyTimer;
+let countdownTimer;
 
 /** Copies text, or selects it in the command box when the clipboard is blocked */
 async function copyText(text) {
@@ -646,72 +645,109 @@ async function copyText(text) {
     }
 }
 
-function singleCopyButton(text) {
+/** "The lobby sends it in steps over about 28 seconds" for pastes it paces */
+function sendTimeNote(seconds) {
+    return seconds > 0
+        ? ` The lobby sends it in steps over about ${seconds} seconds; let it finish before pasting anything else.`
+        : '';
+}
+
+function singleCopyButton(paste) {
+    const hint = paste ? `${PASTE_HINT}${sendTimeNote(paste.sendSeconds)}` : PASTE_HINT;
     const button = h('button', {
         type: 'button',
         class: 'button block',
         text: 'Copy commands',
-        disabled: !text,
+        disabled: !paste,
     });
     button.addEventListener('click', async () => {
-        if (!(await copyText(text))) return;
+        if (!(await copyText(paste.text))) return;
         button.textContent = 'Copied!';
         button.classList.add('copied');
-        panel.copyNote.textContent = `Copied. ${PASTE_HINT}`;
+        panel.copyNote.textContent = `Copied. ${hint}`;
         clearTimeout(copyTimer);
         copyTimer = setTimeout(() => {
             button.textContent = 'Copy commands';
             button.classList.remove('copied');
-            panel.copyNote.textContent = PASTE_HINT;
+            panel.copyNote.textContent = hint;
         }, 2000);
     });
+    panel.copyNote.textContent = hint;
     return button;
 }
 
 /**
- * One copy button, or one per part when the commands are bigger than the
- * lobby chat takes at once. The next part to copy is highlighted.
+ * One copy button when everything fits the lobby's flood limit in one
+ * paste; otherwise one per part, each unlocking once the part before it
+ * has been copied and its wait has passed.
  */
-function renderCopyButtons(parts) {
+function renderCopyButtons(pastes) {
     const same =
-        shownParts && parts && shownParts.length === parts.length && shownParts.every((p, i) => p === parts[i]);
+        shownPastes &&
+        pastes &&
+        shownPastes.length === pastes.length &&
+        shownPastes.every((p, i) => p.text === pastes[i].text);
     if (same) return;
-    shownParts = parts;
-    copiedParts.clear();
+    shownPastes = pastes;
     clearTimeout(copyTimer);
+    clearInterval(countdownTimer);
 
-    if (!parts || parts.length <= 1) {
+    if (!pastes || pastes.length <= 1) {
         panel.copyArea.className = 'copy-area';
-        panel.copyArea.replaceChildren(singleCopyButton(parts?.[0]));
-        panel.copyNote.textContent = PASTE_HINT;
+        panel.copyArea.replaceChildren(singleCopyButton(pastes?.[0]));
         return;
     }
 
-    const total = parts.length;
-    const buttons = parts.map((part, i) => {
-        const label = `Copy part ${i + 1} of ${total}`;
-        const button = h('button', { type: 'button', class: 'button part', text: label });
+    const total = pastes.length;
+    const copiedAt = new Array(total).fill(null);
+    const buttons = pastes.map((paste, i) => {
+        const button = h('button', { type: 'button', class: 'button part' });
         button.addEventListener('click', async () => {
-            if (!(await copyText(part))) return;
-            copiedParts.add(i);
-            button.textContent = `Part ${i + 1} copied ✓`;
-            button.classList.add('copied');
-            markNext();
+            if (!(await copyText(paste.text))) return;
+            copiedAt[i] = Date.now();
+            update();
             panel.copyNote.textContent =
                 i + 1 < total
-                    ? `Part ${i + 1} copied. Paste it into the lobby chat and press Enter, then copy part ${i + 2}.`
-                    : `Part ${i + 1}, the last, copied. Paste it into the lobby chat and press Enter.`;
+                    ? `Part ${i + 1} copied. Paste it into the lobby chat now; part ${i + 2} unlocks when it is safe to send.${sendTimeNote(paste.sendSeconds)}`
+                    : `Part ${i + 1}, the last, copied. Paste it into the lobby chat now.${sendTimeNote(paste.sendSeconds)}`;
         });
         return button;
     });
-    const markNext = () => {
-        const next = buttons.findIndex((_b, i) => !copiedParts.has(i));
-        buttons.forEach((b, i) => b.classList.toggle('next', i === next));
+
+    // Seconds until part i may be copied, or null while the part before it isn't copied
+    const secondsLeft = (i) => {
+        if (i === 0) return 0;
+        if (copiedAt[i - 1] === null) return null;
+        return Math.max(0, Math.ceil(pastes[i].waitSeconds - (Date.now() - copiedAt[i - 1]) / 1000));
     };
-    markNext();
+    const update = () => {
+        let waiting = false;
+        let next = -1;
+        buttons.forEach((button, i) => {
+            const left = secondsLeft(i);
+            const ready = left === 0;
+            button.disabled = !ready;
+            if (copiedAt[i] !== null) {
+                button.textContent = `Part ${i + 1} copied ✓`;
+            } else if (left === null) {
+                button.textContent = `Part ${i + 1} of ${total}`;
+            } else if (left > 0) {
+                button.textContent = `Part ${i + 1} in ${left} s`;
+                waiting = true;
+            } else {
+                button.textContent = `Copy part ${i + 1} of ${total}`;
+            }
+            button.classList.toggle('copied', copiedAt[i] !== null);
+            if (next === -1 && ready && copiedAt[i] === null) next = i;
+        });
+        buttons.forEach((button, i) => button.classList.toggle('next', i === next));
+        clearInterval(countdownTimer);
+        if (waiting) countdownTimer = setInterval(update, 500);
+    };
+    update();
     panel.copyArea.className = 'copy-area parts';
     panel.copyArea.replaceChildren(...buttons);
-    panel.copyNote.textContent = `The lobby chat takes up to ${MAX_PASTE_SIZE.toLocaleString('en-US')} characters at a time, and sending more at once can get you disconnected, so the commands come in ${total} parts. Paste each part and press Enter before copying the next.`;
+    panel.copyNote.textContent = `Sending all of it at once would go over the lobby's flood limit, which disconnects you, so the commands come in ${total} parts. Paste each part as soon as you copy it; the next one unlocks when it is safe to send.`;
 }
 
 const shortName = (ref) => ref.replace(/^lua\//, '').replace(/\.lua(\{.*\})?$/, '$1');
@@ -743,7 +779,7 @@ function refreshCommands() {
     try {
         const result = generateCommands(config, luaFiles, activePreset()?.name);
         panel.output.value = result.text;
-        renderCopyButtons(result.parts);
+        renderCopyButtons(result.pastes);
         panel.defs.set(result.slotUsage.tweakdefs.used, result.slotUsage.tweakdefs.total);
         panel.units.set(result.slotUsage.tweakunits.used, result.slotUsage.tweakunits.total);
         panel.slotList.replaceChildren(
