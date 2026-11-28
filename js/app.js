@@ -302,6 +302,7 @@ function presetsSection() {
             {
                 type: 'button',
                 class: 'preset',
+                'data-preset': preset.id,
                 'aria-pressed': 'false',
                 onclick: () => setConfig(structuredClone(preset.configuration), { syncInputs: true }),
             },

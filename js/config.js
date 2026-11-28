@@ -332,24 +332,56 @@ export const DEFAULT_CONFIGURATION = {
     isReducedDeathEffects: true,
 };
 
+/** The Normal preset; the other presets change only what they list */
+const NORMAL = {
+    queenHpMult: 1.3,
+    raptorHpMult: 1.3,
+    incomeMult: 1,
+    buildPowerMult: 1,
+    buildDistMult: 1.5,
+    t3AideCap: 1,
+    waves: [],
+    unitLauncher: 'v1',
+    isDefencesT4: false,
+    isRFLRPCT4: false,
+};
+
 /** A preset sets only the values it lists and leaves the rest alone */
 export const PRESETS = [
+    {
+        id: 'very-easy',
+        name: 'Very Easy',
+        description: 'Normal with 0.7× raptor HP and 1× queen HP',
+        configuration: { ...NORMAL, raptorHpMult: 0.7, queenHpMult: 1 },
+    },
+    {
+        id: 'easy',
+        name: 'Easy',
+        description: 'Normal with 1× raptor HP',
+        configuration: { ...NORMAL, raptorHpMult: 1 },
+    },
     {
         id: 'normal',
         name: 'Normal',
         description:
-            '1.3× queen and raptor HP, 1× income, T3 unit launcher v1; no extra waves, T4 defences or T4 RFLRPC',
+            '1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
+        configuration: NORMAL,
+    },
+    {
+        id: 'hard',
+        name: 'Hard',
+        description: 'Normal with 2× raptor and queen HP',
+        configuration: { ...NORMAL, raptorHpMult: 2, queenHpMult: 2 },
+    },
+    {
+        id: 'challenge-hard',
+        name: 'Challenge Hard',
+        description: 'Hard with the five Mini Bosses waves',
         configuration: {
-            queenHpMult: 1.3,
-            raptorHpMult: 1.3,
-            incomeMult: 1,
-            buildPowerMult: 1,
-            buildDistMult: 1.5,
-            t3AideCap: 1,
-            waves: [],
-            unitLauncher: 'v1',
-            isDefencesT4: false,
-            isRFLRPCT4: false,
+            ...NORMAL,
+            raptorHpMult: 2,
+            queenHpMult: 2,
+            waves: MINI_BOSSES_WAVES,
         },
     },
 ];
