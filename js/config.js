@@ -408,19 +408,24 @@ export const PRESETS = [
     {
         id: 'very-easy',
         name: 'Very Easy',
-        description: 'Normal with 6 queens, 0.7× raptor HP and 1× queen HP',
+        description: 'Normal with 6 queens and 0.7× raptor and queen HP',
         configuration: {
             ...NORMAL,
             queenCount: 6,
             raptorHpMult: 0.7,
-            queenHpMult: 1,
+            queenHpMult: 0.7,
         },
     },
     {
         id: 'easy',
         name: 'Easy',
-        description: 'Normal with 8 queens and 1× raptor HP',
-        configuration: { ...NORMAL, queenCount: 8, raptorHpMult: 1 },
+        description: 'Normal with 8 queens and 1× raptor and queen HP',
+        configuration: {
+            ...NORMAL,
+            queenCount: 8,
+            raptorHpMult: 1,
+            queenHpMult: 1,
+        },
     },
     {
         id: 'normal',
