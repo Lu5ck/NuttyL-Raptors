@@ -394,10 +394,10 @@ const NORMAL = {
     enabledMilitaryTiers: 'T2-T3',
 };
 
-/** Very Hard: Hard with the five Mini Bosses waves; Insane starts from it */
+/** Very Hard: Hard with 30 queens and the five Mini Bosses waves; Insane starts from it */
 const VERY_HARD = {
     ...NORMAL,
-    queenCount: 20,
+    queenCount: 30,
     raptorHpMult: 2,
     queenHpMult: 2,
     waves: MINI_BOSSES_WAVES,
@@ -443,7 +443,7 @@ export const PRESETS = [
     {
         id: 'very-hard',
         name: 'Very Hard',
-        description: 'Hard with the five Mini Bosses waves',
+        description: 'Hard with 30 queens and the five Mini Bosses waves',
         configuration: VERY_HARD,
     },
     {
