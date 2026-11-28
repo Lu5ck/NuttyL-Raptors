@@ -366,7 +366,7 @@ export const DEFAULT_CONFIGURATION = {
     isCorComXp: false,
     isLegComXp: false,
     isCrossFactionT2: true,
-    enabledMilitaryTiers: 'T3',
+    enabledMilitaryTiers: 'T2-T3',
     isDefencesT4: false,
     isRFLRPCRebalance: true,
     isRFLRPCT4: false,
@@ -391,6 +391,7 @@ const NORMAL = {
     unitLauncher: 'v1',
     isDefencesT4: false,
     isRFLRPCT4: false,
+    enabledMilitaryTiers: 'T2-T3',
 };
 
 /** A preset sets only the values it lists and leaves the rest alone */
