@@ -394,6 +394,15 @@ const NORMAL = {
     enabledMilitaryTiers: 'T2-T3',
 };
 
+/** Very Hard: Hard with the five Mini Bosses waves; Insane starts from it */
+const VERY_HARD = {
+    ...NORMAL,
+    queenCount: 20,
+    raptorHpMult: 2,
+    queenHpMult: 2,
+    waves: MINI_BOSSES_WAVES,
+};
+
 /** A preset sets only the values it lists and leaves the rest alone */
 export const PRESETS = [
     {
@@ -435,12 +444,19 @@ export const PRESETS = [
         id: 'very-hard',
         name: 'Very Hard',
         description: 'Hard with the five Mini Bosses waves',
+        configuration: VERY_HARD,
+    },
+    {
+        id: 'insane',
+        name: 'Insane',
+        description: 'Very Hard with 100 queens, plus Hive assault, T3 swarmers and T4 evolved artillery',
         configuration: {
-            ...NORMAL,
-            queenCount: 20,
-            raptorHpMult: 2,
-            queenHpMult: 2,
-            waves: MINI_BOSSES_WAVES,
+            ...VERY_HARD,
+            queenCount: 100,
+            // In the order the waves are listed on the page
+            waves: WAVES.map((w) => w.id).filter((id) =>
+                [...MINI_BOSSES_WAVES, 'hive-assault-basic', 'land-swarmer-t3', 'evolved-motort4'].includes(id)
+            ),
         },
     },
 ];
