@@ -328,8 +328,12 @@ export const WAVES = [
     {
         id: 'air-kamikaze-t2',
         name: 'T2 kamikaze flyers',
-        description: 'A short burst of 55-strong kamikaze flyer squads',
-        windows: [{ from: 100, to: 105 }],
+        description: 'Three short bursts of 55-strong kamikaze flyer squads',
+        windows: [
+            { from: 100, to: 105 },
+            { from: 112, to: 117 },
+            { from: 124, to: 129 },
+        ],
     },
     {
         id: 'doombringer',
