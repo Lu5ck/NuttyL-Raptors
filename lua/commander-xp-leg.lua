@@ -7,14 +7,29 @@ do
     local unitDefs = UnitDefs or {}
 
     -- Built turrets and combat units start with the commander's experience,
-    -- and the commander gains a share of what they earn. BAR's
+    -- and the commander gains half of what they earn. BAR's
     -- unit_inherit_creation_xp gadget reads these customparams.
-    local xpSharing = {
-        inheritxpratemultiplier = 0.5,
-        childreninheritxp = 'TURRET MOBILEBUILT',
-        parentsinheritxp = 'TURRET MOBILEBUILT',
-    }
+    local rate = 0.5
+    local categories = { 'TURRET', 'MOBILEBUILT' }
 
+    -- Adds categories to a space-separated list, keeping what it had
+    local function withCategories(list)
+        local merged, seen = {}, {}
+        for _, category in ipairs(categories) do
+            merged[#merged + 1] = category
+            seen[category] = true
+        end
+        for category in string.gmatch(list or '', '%S+') do
+            if not seen[category] then
+                merged[#merged + 1] = category
+                seen[category] = true
+            end
+        end
+        return table.concat(merged, ' ')
+    end
+
+    -- From level 4, BAR already has Legion commanders share experience with
+    -- their drones and bot cannons; those are kept, at the same rate
     for _, name in ipairs({
         'legcom',
         'legcomlvl2',
@@ -24,10 +39,13 @@ do
     }) do
         local def = unitDefs[name]
         if def then
-            def.customparams = def.customparams or {}
-            for key, value in pairs(xpSharing) do
-                def.customparams[key] = value
-            end
+            local customparams = def.customparams or {}
+            def.customparams = customparams
+            customparams.inheritxpratemultiplier = rate
+            customparams.childreninheritxp =
+                withCategories(customparams.childreninheritxp)
+            customparams.parentsinheritxp =
+                withCategories(customparams.parentsinheritxp)
         end
     end
 end
