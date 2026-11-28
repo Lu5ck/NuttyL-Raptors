@@ -20,6 +20,7 @@ import {
     getDefaultLobbyNameTag,
 } from './generator.js';
 import {
+    checkPresetSettings,
     cleanPresetName,
     describePreset,
     fullPresetSettings,
@@ -32,6 +33,7 @@ import {
     sanitizeConfiguration,
 } from './presets.js';
 import { formatWindow, resolveWindow } from './schedule.js';
+import { readShareCode, shareCodeFromHash, shareLink } from './share.js';
 
 const STORAGE_KEY = 'nuttyl-configurator';
 /** Right edge of the wave timeline, in anger */
@@ -98,17 +100,23 @@ function saveConfiguration() {
 }
 
 /** Your presets: { id, name, configuration } with every preset setting */
+/** Notes on saved presets that had to change for this version of the page */
+const savedPresetNotes = [];
+
 function loadUserPresets() {
     const saved = readStorage(PRESETS_KEY);
     if (!Array.isArray(saved)) return [];
     return saved.slice(0, MAX_USER_PRESETS).flatMap((preset) => {
         const name = cleanPresetName(preset?.name);
         if (!name || typeof preset.id !== 'string' || !preset.configuration) return [];
-        return [{ id: preset.id, name, configuration: presetSettings(sanitizeConfiguration(preset.configuration)) }];
+        const { settings, notes } = checkPresetSettings(preset.configuration);
+        savedPresetNotes.push(...notes.map((note) => `"${name}": ${note}`));
+        return [{ id: preset.id, name, configuration: settings }];
     });
 }
 
 let userPresets = loadUserPresets();
+if (savedPresetNotes.length > 0) writeStorage(PRESETS_KEY, userPresets);
 
 function saveUserPresets() {
     return writeStorage(PRESETS_KEY, userPresets);
@@ -334,9 +342,35 @@ function presetCard(preset, description, onclick) {
     );
 }
 
-function setPresetStatus(message, isError = false) {
-    presetUi.status.textContent = message;
+function setPresetStatus(message, isError = false, { notes = [], link = null } = {}) {
+    presetUi.status.replaceChildren(message);
     presetUi.status.className = isError ? 'preset-status error' : 'preset-status';
+    if (notes.length > 0) {
+        presetUi.status.append(h('ul', { class: 'preset-notes' }, notes.map((note) => h('li', { text: note }))));
+    }
+    if (link) {
+        const input = h('input', { type: 'text', readonly: true, value: link, class: 'share-input', 'aria-label': 'Share link' });
+        presetUi.status.append(input);
+        input.focus();
+        input.select();
+    }
+}
+
+/** Copies a link that opens these settings as a shared preset */
+async function copyShareLink(name, settings, button) {
+    const link = shareLink(name, settings);
+    try {
+        await navigator.clipboard.writeText(link);
+    } catch {
+        setPresetStatus("Couldn't copy automatically. Copy this link (it is selected):", true, { link });
+        return;
+    }
+    const label = button.textContent;
+    button.textContent = 'Link copied ✓';
+    setTimeout(() => {
+        button.textContent = label;
+    }, 2000);
+    setPresetStatus(`Copied a link to "${name}". Anyone who opens it can use it or save it as their own preset.`);
 }
 
 function downloadFile(filename, text) {
@@ -446,19 +480,24 @@ async function importPresets(file) {
     refresh();
     const skipped = imported.length - added.length;
     const count = (n) => `${n} preset${n === 1 ? '' : 's'}`;
+    const notes = imported
+        .slice(0, added.length)
+        .flatMap((preset, i) => preset.notes.map((note) => `"${added[i].name}": ${note}`));
     setPresetStatus(
         [
             added.length > 0 ? `Imported ${count(added.length)}.` : '',
             skipped > 0 ? `${count(skipped)} didn't fit: you can keep ${MAX_USER_PRESETS}.` : '',
             !stored && added.length > 0 ? 'Your browser blocks storage, so they last for this visit only.' : '',
+            notes.length > 0 ? 'Some settings had to change:' : '',
         ]
             .filter(Boolean)
             .join(' '),
-        added.length === 0 || !stored
+        added.length === 0 || !stored,
+        { notes }
     );
 }
 
-/** Your presets, each with Export and Delete */
+/** Your presets, each with Export, Copy link and Delete */
 function renderUserPresets() {
     presetUi.userButtons = [];
     presetUi.userList.replaceChildren(
@@ -494,6 +533,12 @@ function renderUserPresets() {
                         class: 'link-button',
                         text: 'Export',
                         onclick: () => downloadFile(`nuttyl-preset-${slug(preset.name)}.json`, presetFile([preset])),
+                    }),
+                    h('button', {
+                        type: 'button',
+                        class: 'link-button',
+                        text: 'Copy link',
+                        onclick: (event) => copyShareLink(preset.name, preset.configuration, event.currentTarget),
                     }),
                     remove
                 )
@@ -576,6 +621,14 @@ function presetsSection() {
                 h('button', {
                     type: 'button',
                     class: 'button subtle small',
+                    text: 'Copy link',
+                    title: 'Copy a link that opens the current settings',
+                    onclick: (event) =>
+                        copyShareLink(activePreset()?.name ?? 'Shared settings', presetSettings(config), event.currentTarget),
+                }),
+                h('button', {
+                    type: 'button',
+                    class: 'button subtle small',
                     text: 'Import',
                     title: 'Add presets from a file',
                     onclick: () => presetUi.fileInput.click(),
@@ -593,6 +646,99 @@ function presetsSection() {
             presetUi.status
         )
     );
+}
+
+// ── Shared preset links ──────────────────────────────────
+
+/** Shows what a "#p=..." link holds, and lets you use it, save it or dismiss it */
+function showSharedPreset(code) {
+    presetUi.shareBanner?.remove();
+    let banner = null;
+    const close = () => {
+        banner?.remove();
+        presetUi.shareBanner = null;
+    };
+    const show = (element) => {
+        banner = element;
+        presetUi.shareBanner = element;
+        document.getElementById('sections').prepend(element);
+    };
+    let shared;
+    try {
+        shared = readShareCode(code);
+    } catch (error) {
+        show(
+            h(
+                'section',
+                { class: 'card share-banner error', 'aria-label': 'Shared preset' },
+                h('h2', { text: "Couldn't open the shared preset" }),
+                h('p', { class: 'note', text: error.message }),
+                h('div', { class: 'preset-tools' }, h('button', { type: 'button', class: 'button subtle small', text: 'Dismiss', onclick: close }))
+            )
+        );
+        return;
+    }
+    const { name, settings, notes } = shared;
+    const match = allPresets().find((preset) => matchesPreset({ ...config, ...settings }, preset));
+    const use = () => {
+        rememberCustom();
+        selectedPresetId = null;
+        saveSelection();
+        close();
+        setConfig(structuredClone(settings), { syncInputs: true });
+        setPresetStatus(`Using the shared preset "${name}".`);
+    };
+    const save = () => {
+        if (userPresets.length >= MAX_USER_PRESETS) {
+            setPresetStatus(`You have ${MAX_USER_PRESETS} presets; delete one first.`, true);
+            return;
+        }
+        rememberCustom();
+        const preset = { id: newPresetId(), name: freeName(name), configuration: structuredClone(settings) };
+        userPresets.push(preset);
+        const stored = saveUserPresets();
+        selectedPresetId = preset.id;
+        saveSelection();
+        renderUserPresets();
+        close();
+        setConfig(structuredClone(settings), { syncInputs: true });
+        setPresetStatus(
+            stored
+                ? `Saved "${preset.name}" to your presets.`
+                : `Saved "${preset.name}" for this visit only: your browser blocks storage. Export it to keep it.`,
+            !stored
+        );
+    };
+    show(h(
+        'section',
+        { class: 'card share-banner', 'aria-label': 'Shared preset' },
+        h('h2', { text: `Shared preset "${name}"` }),
+        h('p', { class: 'note', text: describePreset(settings) }),
+        match && h('p', { class: 'note', text: `These are the same settings as your "${match.name}" preset.` }),
+        notes.length > 0 &&
+            h(
+                'div',
+                { class: 'note' },
+                'Some settings in this link had to change for this version of the configurator:',
+                h('ul', { class: 'preset-notes' }, notes.map((note) => h('li', { text: note })))
+            ),
+        h(
+            'div',
+            { class: 'preset-tools' },
+            h('button', { type: 'button', class: 'button small', text: 'Use it', onclick: use }),
+            h('button', { type: 'button', class: 'button subtle small', text: 'Save and use', onclick: save }),
+            h('button', { type: 'button', class: 'button subtle small', text: 'Dismiss', onclick: close })
+        )
+    ));
+    banner.scrollIntoView({ block: 'nearest' });
+}
+
+/** Opens a shared preset in the address, then takes it out of the address */
+function openSharedPresetFromAddress() {
+    const code = shareCodeFromHash(location.hash);
+    if (code === null) return;
+    history.replaceState(null, '', location.pathname + location.search);
+    showSharedPreset(code);
 }
 
 function refreshPresets() {
@@ -1139,6 +1285,13 @@ function start() {
     const sourceLink = document.getElementById('source-link');
     sourceLink.href = `https://github.com/${REPOSITORY}/tree/${encodePath(ref)}`;
     refresh();
+    if (savedPresetNotes.length > 0) {
+        setPresetStatus('Your saved presets were updated for this version of the configurator:', false, {
+            notes: savedPresetNotes,
+        });
+    }
+    openSharedPresetFromAddress();
+    window.addEventListener('hashchange', openSharedPresetFromAddress);
     loadLua();
 }
 

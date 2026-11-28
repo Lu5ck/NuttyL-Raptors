@@ -603,6 +603,41 @@ select {
     color: var(--danger);
 }
 
+.preset-notes {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 2px;
+}
+
+.share-input {
+    display: block;
+    margin-top: 6px;
+    font-family: var(--mono);
+    font-size: 0.8rem;
+}
+
+/* A shared preset waiting for you to use, save or dismiss it */
+.share-banner {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    display: grid;
+    gap: 8px;
+}
+
+.share-banner > h2 {
+    margin-bottom: 0;
+}
+
+.share-banner .note {
+    color: var(--text);
+}
+
+.share-banner.error {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+}
+
 /* ── Waves ───────────────────────────────────────────── */
 
 .wave-tools,

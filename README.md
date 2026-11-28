@@ -40,6 +40,7 @@ the `/ (root)` folder. There is no build step: the files here are the site.
 | `js/encode.js`     | Base64URL encoding                                       |
 | `js/schedule.js`   | Wave anger windows for the timeline                      |
 | `js/presets.js`    | Preset matching, checks, and the export file format      |
+| `js/share.js`      | The share link format                                    |
 | `js/app.js`        | The page itself                                          |
 
 ## Presets
@@ -52,6 +53,31 @@ the `/ (root)` folder. There is no build step: the files here are the site.
   storage (`js/presets.js`), on that browser only. Each preset can be exported,
   or all at once with **Export all**, as a JSON file; **Import** adds presets
   from such a file, checking every value.
+
+## Share links
+
+**Copy link** (on each of your presets, and for the current settings) copies
+an address like `…/NuttyL-Raptors/#p=AR4AggCCAGQAZACWAQAAAKUUAUJpZyBOdWtl`.
+Opening it shows the shared preset with **Use it**, **Save and use** and
+**Dismiss**; nothing changes until you choose. The preset is packed into
+about 20 bytes (`js/share.js`), so links are around 80 characters, and the
+part after `#` never reaches the server.
+
+Saved presets, imported files and share links all go through the same checks
+(`checkConfiguration` in `js/presets.js`): numbers outside a limit move to
+the nearest limit, old names are carried over through the rename tables, and
+anything that had to change is listed for the user.
+
+When changing settings:
+
+- **Renaming a setting, wave or choice:** add the old name to
+  `RENAMED_SETTINGS`, `RENAMED_WAVES` or `RENAMED_CHOICES` in
+  `js/presets.js`. Never remove entries.
+- **Adding a setting or a wave:** old links keep working (the new setting
+  gets its default), but links can't carry it until there is a new link
+  version in `js/share.js` with its own frozen tables. Keep reading version
+  1 as it is. The share-link tests pin version 1 links and fail when a new
+  setting has no link version.
 
 ## Common changes
 

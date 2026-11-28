@@ -27,43 +27,165 @@ export const PRESET_FILE_TYPE = 'nuttyl-raptors-presets';
 
 const has = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
 
-/** Keeps only valid values; anything missing or invalid gets the default */
-export function sanitizeConfiguration(raw) {
+// ── Renames ──────────────────────────────────────────────
+// Presets, files and links made before a rename still carry the old
+// names; these turn them into the current ones. Add to them, never remove.
+
+/** Old setting → new setting, with a value map when the values changed too */
+export const RENAMED_SETTINGS = {
+    // The T3 unit launcher checkbox became a choice between v1 and v2
+    isT3UnitLauncher: { to: 'unitLauncher', values: { true: 'v2', false: 'none' } },
+};
+
+/** Old wave id → current wave id */
+export const RENAMED_WAVES = {
+    // Wave files merged into one file per family
+    'queenling-prima': 'mini-queen',
+    'queenling-secunda': 'mini-queen',
+    'queenling-tertia': 'mini-queen',
+    'matrona-basic': 'matrona',
+    'matrona-fire': 'matrona',
+    'matrona-electric': 'matrona',
+    'matrona-acid': 'matrona',
+    'land-assault-t4-v1': 'land-assault-raptor',
+    'land-assault-t4-v2': 'land-assault-raptor',
+};
+
+/** Setting → { old value: new value } for renamed choices */
+export const RENAMED_CHOICES = {};
+
+function applyRenames(raw) {
+    const input = { ...raw };
+    for (const [oldKey, rename] of Object.entries(RENAMED_SETTINGS)) {
+        if (!has(input, oldKey)) continue;
+        const value = input[oldKey];
+        delete input[oldKey];
+        // A value under the new name wins
+        if (has(input, rename.to)) continue;
+        input[rename.to] = rename.values && has(rename.values, String(value)) ? rename.values[String(value)] : value;
+    }
+    for (const [key, renames] of Object.entries(RENAMED_CHOICES)) {
+        if (has(input, key) && has(renames, input[key])) input[key] = renames[input[key]];
+    }
+    if (Array.isArray(input.waves)) {
+        input.waves = [...new Set(input.waves.map((id) => (has(RENAMED_WAVES, id) ? RENAMED_WAVES[id] : id)))];
+    }
+    return input;
+}
+
+// ── Checking settings ────────────────────────────────────
+
+const LABELS = {
+    gameMap: 'map',
+    start: 'start',
+    lobbyName: 'lobby name tag',
+    queenCount: 'queen count',
+    queenHpMult: 'queen HP multiplier',
+    raptorHpMult: 'raptor HP multiplier',
+    waves: 'extra waves',
+    incomeMult: 'resource income multiplier',
+    buildPowerMult: 'build power multiplier',
+    buildDistMult: 'build distance multiplier',
+    t3AideCap: 'T3 aide cap',
+    extraEco: 'extra eco',
+    enabledMilitaryTiers: 'buildable military units',
+    unitLauncher: 'T3 unit launcher',
+    effectsReduction: 'effects reduction',
+    ...Object.fromEntries(Object.entries(TOGGLES).map(([key, toggle]) => [key, toggle.label])),
+};
+
+const CHOICES = {
+    gameMap: Object.keys(MAPS),
+    start: Object.keys(START_OPTIONS),
+    enabledMilitaryTiers: Object.keys(MILITARY_TIERS),
+    effectsReduction: Object.keys(EFFECTS_REDUCTION),
+    unitLauncher: ['none', ...Object.keys(UNIT_LAUNCHERS)],
+    extraEco: ['none', ...Object.keys(ECO_EXTRAS)],
+};
+
+const show = (value) =>
+    typeof value === 'string' ? `"${value}"` : typeof value === 'boolean' ? (value ? 'on' : 'off') : String(value);
+const shown = (value) => {
+    const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    return `"${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`;
+};
+
+/**
+ * Turns saved, imported or shared settings into valid ones: follows
+ * renames, moves numbers outside a limit to the nearest limit, and gives
+ * anything else that's invalid or missing its default. `notes` says, in
+ * plain words, what had to change; renames and missing settings go unsaid.
+ */
+export function checkConfiguration(raw) {
     const config = structuredClone(DEFAULT_CONFIGURATION);
-    if (!raw || typeof raw !== 'object') return config;
+    const notes = [];
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { config, notes };
+    const input = applyRenames(raw);
+    const label = (key) => LABELS[key] ?? key;
+    const reset = (key, problem) =>
+        notes.push(`The ${label(key)} ${problem}, so it is ${show(config[key])}.`);
+
+    for (const key of Object.keys(input)) {
+        if (!has(DEFAULT_CONFIGURATION, key)) notes.push(`"${key}" isn't a setting here, so it was left out.`);
+    }
     for (const [key, limit] of Object.entries(NUMBER_LIMITS)) {
-        const value = raw[key];
-        if (
-            typeof value === 'number' &&
-            value >= limit.min &&
-            value <= limit.max &&
-            (limit.step < 1 || Number.isInteger(value))
-        ) {
-            config[key] = value;
+        if (!has(input, key)) continue;
+        const value = input[key];
+        if (typeof value !== 'number' || !Number.isFinite(value)) {
+            reset(key, `${shown(value)} isn't a number`);
+            continue;
+        }
+        const whole = limit.step >= 1;
+        const rounded = whole ? Math.round(value) : Math.round(value * 100) / 100;
+        const fixed = Math.min(limit.max, Math.max(limit.min, rounded));
+        config[key] = fixed;
+        if (value > limit.max) {
+            notes.push(`The ${label(key)} ${value} is above the limit of ${limit.max}, so it is ${fixed}.`);
+        } else if (value < limit.min) {
+            notes.push(`The ${label(key)} ${value} is below the limit of ${limit.min}, so it is ${fixed}.`);
+        } else if (fixed !== value) {
+            notes.push(`The ${label(key)} ${value} ${whole ? "isn't a whole number" : 'has too many decimals'}, so it is ${fixed}.`);
         }
     }
     for (const key of Object.keys(TOGGLES)) {
-        if (typeof raw[key] === 'boolean') config[key] = raw[key];
+        if (!has(input, key)) continue;
+        if (typeof input[key] === 'boolean') config[key] = input[key];
+        else reset(key, `${shown(input[key])} isn't on or off`);
     }
-    if (has(MAPS, raw.gameMap)) config.gameMap = raw.gameMap;
-    if (has(START_OPTIONS, raw.start)) config.start = raw.start;
-    if (has(MILITARY_TIERS, raw.enabledMilitaryTiers)) {
-        config.enabledMilitaryTiers = raw.enabledMilitaryTiers;
+    for (const [key, options] of Object.entries(CHOICES)) {
+        if (!has(input, key)) continue;
+        if (options.includes(input[key])) config[key] = input[key];
+        else reset(key, `${shown(input[key])} isn't one of the options`);
     }
-    if (has(EFFECTS_REDUCTION, raw.effectsReduction)) {
-        config.effectsReduction = raw.effectsReduction;
+    if (has(input, 'lobbyName')) {
+        if (typeof input.lobbyName === 'string') config.lobbyName = input.lobbyName.slice(0, 120);
+        else reset('lobbyName', `${shown(input.lobbyName)} isn't text`);
     }
-    if (raw.unitLauncher === 'none' || has(UNIT_LAUNCHERS, raw.unitLauncher)) {
-        config.unitLauncher = raw.unitLauncher;
+    if (has(input, 'waves')) {
+        if (Array.isArray(input.waves)) {
+            const known = WAVES.map((w) => w.id);
+            for (const id of input.waves) {
+                if (!known.includes(id)) notes.push(`The ${shown(id)} wave no longer exists, so it was left out.`);
+            }
+            config.waves = known.filter((id) => input.waves.includes(id));
+        } else {
+            reset('waves', `${shown(input.waves)} isn't a list of waves`);
+        }
     }
-    if (raw.extraEco === 'none' || has(ECO_EXTRAS, raw.extraEco)) {
-        config.extraEco = raw.extraEco;
-    }
-    if (typeof raw.lobbyName === 'string') config.lobbyName = raw.lobbyName.slice(0, 120);
-    if (Array.isArray(raw.waves)) {
-        config.waves = WAVES.map((w) => w.id).filter((id) => raw.waves.includes(id));
-    }
-    return config;
+    return { config, notes };
+}
+
+/** checkConfiguration without the notes */
+export function sanitizeConfiguration(raw) {
+    return checkConfiguration(raw).config;
+}
+
+/** Checks a preset's settings; the map and lobby name are left out unsaid */
+export function checkPresetSettings(raw) {
+    const input = raw && typeof raw === 'object' && !Array.isArray(raw) ? { ...raw } : {};
+    for (const key of NOT_IN_PRESETS) delete input[key];
+    const { config, notes } = checkConfiguration(input);
+    return { settings: presetSettings(config), notes };
 }
 
 /** The settings a preset covers, taken from a configuration */
@@ -125,7 +247,8 @@ export function presetFile(presets) {
 
 /**
  * Reads an export file: { type, version, presets: [{ name, configuration }] }.
- * Every value is checked; invalid or missing settings get the defaults.
+ * Every value is checked (see checkConfiguration); each preset comes back
+ * with `notes` on anything that had to change.
  * Throws an Error with a message for the page when the file can't be used.
  */
 export function parsePresetFile(text) {
@@ -143,7 +266,8 @@ export function parsePresetFile(text) {
     for (const item of list.slice(0, MAX_USER_PRESETS)) {
         const name = cleanPresetName(item?.name);
         if (!name || !item.configuration || typeof item.configuration !== 'object') continue;
-        presets.push({ name, configuration: presetSettings(sanitizeConfiguration(item.configuration)) });
+        const { settings, notes } = checkPresetSettings(item.configuration);
+        presets.push({ name, configuration: settings, notes });
     }
     if (presets.length === 0) throw new Error('That file has no presets in it.');
     return presets;

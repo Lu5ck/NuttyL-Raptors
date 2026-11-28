@@ -13,6 +13,21 @@ export function encode(text) {
         .replace(/=+$/, '');
 }
 
+/** Base64URL without padding, of raw bytes */
+export function encodeBytes(bytes) {
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+
+/** Raw bytes from Base64URL; throws on anything that isn't Base64URL */
+export function decodeBytes(code) {
+    if (!/^[A-Za-z0-9_-]*$/.test(code)) throw new Error('Not Base64URL');
+    const base64 = code.replaceAll('-', '+').replaceAll('_', '/');
+    const binary = atob(base64 + '='.repeat((4 - (base64.length % 4)) % 4));
+    return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
 export function decode(code) {
     const base64 = code.replaceAll('-', '+').replaceAll('_', '/');
     const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
