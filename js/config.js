@@ -111,7 +111,7 @@ export const START_OPTIONS = {
             '!raptor_queentimemult 1.3',
             '!raptor_spawncountmult 3',
             '!raptor_firstwavesboost 3',
-            '!raptor_graceperiodmult 2.7',
+            '!raptor_graceperiodmult 3',
         ],
     },
     'Zero grace': {
