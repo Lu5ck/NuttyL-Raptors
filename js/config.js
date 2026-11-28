@@ -185,6 +185,18 @@ export const ECO_EXTRAS = {
 
 /** On/off options and the Lua file each one adds */
 export const TOGGLES = {
+    isCorComXp: {
+        label: 'Cortex commander XP sharing',
+        description:
+            "Turrets and combat units Cortex commanders build start with the commander's experience and pass a share of theirs back, as Armada commanders always do",
+        tweakdefs: 'lua/commander-xp-cor.lua',
+    },
+    isLegComXp: {
+        label: 'Legion commander XP sharing',
+        description:
+            "Turrets and combat units Legion commanders build start with the commander's experience and pass a share of theirs back, as Armada commanders always do",
+        tweakdefs: 'lua/commander-xp-leg.lua',
+    },
     isCrossFactionT2: {
         label: 'Cross-faction T2 labs',
         description: "Build other factions' T2 labs at 70% extra cost",
@@ -351,6 +363,8 @@ export const DEFAULT_CONFIGURATION = {
     buildDistMult: 1.5,
     t3AideCap: 1,
     extraEco: 'none',
+    isCorComXp: false,
+    isLegComXp: false,
     isCrossFactionT2: true,
     enabledMilitaryTiers: 'T3',
     isDefencesT4: false,
@@ -533,6 +547,8 @@ export const LUA_PRIORITIES = {
     'lua/evocom-cor.lua': 1,
     'lua/evocom-leg.lua': 1,
     'lua/main-defs.lua': 2,
+    'lua/commander-xp-cor.lua': 2,
+    'lua/commander-xp-leg.lua': 2,
     'lua/eco-t3.lua': 3,
     'lua/builders-t3.template.lua': 4,
     'lua/defences-t3.lua': 4,

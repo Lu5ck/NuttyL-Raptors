@@ -9,7 +9,7 @@
 import { decodeBytes, encodeBytes } from './encode.js';
 import { checkPresetSettings, cleanPresetName } from './presets.js';
 
-export const SHARE_VERSION = 1;
+export const SHARE_VERSION = 2;
 
 /** Version 1, frozen: the order of each list is part of the format */
 const V1 = {
@@ -46,17 +46,26 @@ const V1 = {
     /** Multipliers, stored in hundredths as 16-bit numbers */
     multipliers: ['queenHpMult', 'raptorHpMult', 'incomeMult', 'buildPowerMult', 'buildDistMult'],
 };
-// Byte layout of version 1:
+/** Version 2, frozen: version 1 plus Cortex and Legion commander XP sharing */
+const V2 = {
+    ...V1,
+    toggles: [...V1.toggles, 'isCorComXp', 'isLegComXp'],
+};
+
+/** Every version links may carry; the newest writes new links */
+const VERSIONS = { 1: V1, 2: V2 };
+
+// Byte layout, the same in versions 1 and 2:
 //  0      version
 //  1      queen count
 //  2-11   the five multipliers, hundredths, big-endian
 //  12     T3 aide cap
-//  13-14  extra waves, one bit each (V1.waves)
-//  15-16  on/off settings, one bit each (V1.toggles)
+//  13-14  extra waves, one bit each (the version's waves)
+//  15-16  on/off settings, one bit each (the version's toggles)
 //  17     start (bits 0-1), military units (2-3), effects reduction (4-5)
 //  18     unit launcher (bits 0-1), extra eco (2-3)
 //  19-    preset name, UTF-8
-const V1_HEADER = 19;
+const HEADER = 19;
 
 const DAMAGED = "This share link is damaged or incomplete, so it can't be opened.";
 
@@ -64,21 +73,22 @@ const bitmask = (list, isOn) => list.reduce((mask, item, i) => (isOn(item) ? mas
 
 /** The code that goes after "#p=" for a preset */
 export function shareCode(name, settings) {
+    const T = VERSIONS[SHARE_VERSION];
     const bytes = [SHARE_VERSION, settings.queenCount];
-    for (const key of V1.multipliers) {
+    for (const key of T.multipliers) {
         const hundredths = Math.round(settings[key] * 100);
         bytes.push(hundredths >> 8, hundredths & 0xff);
     }
     bytes.push(settings.t3AideCap);
-    const waves = bitmask(V1.waves, (id) => settings.waves.includes(id));
-    const toggles = bitmask(V1.toggles, (key) => settings[key]);
+    const waves = bitmask(T.waves, (id) => settings.waves.includes(id));
+    const toggles = bitmask(T.toggles, (key) => settings[key]);
     bytes.push(waves >> 8, waves & 0xff, toggles >> 8, toggles & 0xff);
     bytes.push(
-        V1.start.indexOf(settings.start) |
-            (V1.military.indexOf(settings.enabledMilitaryTiers) << 2) |
-            (V1.effects.indexOf(settings.effectsReduction) << 4)
+        T.start.indexOf(settings.start) |
+            (T.military.indexOf(settings.enabledMilitaryTiers) << 2) |
+            (T.effects.indexOf(settings.effectsReduction) << 4)
     );
-    bytes.push(V1.launcher.indexOf(settings.unitLauncher) | (V1.eco.indexOf(settings.extraEco) << 2));
+    bytes.push(T.launcher.indexOf(settings.unitLauncher) | (T.eco.indexOf(settings.extraEco) << 2));
     bytes.push(...new TextEncoder().encode(cleanPresetName(name)));
     return encodeBytes(Uint8Array.from(bytes));
 }
@@ -99,29 +109,30 @@ export function readShareCode(code) {
     if (version > SHARE_VERSION) {
         throw new Error('This share link is from a newer version of the configurator. Reload the page and open it again.');
     }
-    if (version !== 1 || bytes.length < V1_HEADER) throw new Error(DAMAGED);
+    const T = VERSIONS[version];
+    if (!T || bytes.length < HEADER) throw new Error(DAMAGED);
 
     const u16 = (i) => (bytes[i] << 8) | bytes[i + 1];
     const pick = (list, index) => (index < list.length ? list[index] : `option ${index}`);
     const raw = { queenCount: bytes[1], t3AideCap: bytes[12] };
-    V1.multipliers.forEach((key, i) => {
+    T.multipliers.forEach((key, i) => {
         raw[key] = u16(2 + i * 2) / 100;
     });
     const waves = u16(13);
-    raw.waves = V1.waves.filter((_id, i) => waves & (1 << i));
+    raw.waves = T.waves.filter((_id, i) => waves & (1 << i));
     const toggles = u16(15);
-    V1.toggles.forEach((key, i) => {
+    T.toggles.forEach((key, i) => {
         raw[key] = Boolean(toggles & (1 << i));
     });
-    raw.start = pick(V1.start, bytes[17] & 3);
-    raw.enabledMilitaryTiers = pick(V1.military, (bytes[17] >> 2) & 3);
-    raw.effectsReduction = pick(V1.effects, (bytes[17] >> 4) & 3);
-    raw.unitLauncher = pick(V1.launcher, bytes[18] & 3);
-    raw.extraEco = pick(V1.eco, (bytes[18] >> 2) & 3);
+    raw.start = pick(T.start, bytes[17] & 3);
+    raw.enabledMilitaryTiers = pick(T.military, (bytes[17] >> 2) & 3);
+    raw.effectsReduction = pick(T.effects, (bytes[17] >> 4) & 3);
+    raw.unitLauncher = pick(T.launcher, bytes[18] & 3);
+    raw.extraEco = pick(T.eco, (bytes[18] >> 2) & 3);
 
     let name;
     try {
-        name = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(V1_HEADER));
+        name = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(HEADER));
     } catch {
         throw new Error(DAMAGED);
     }

@@ -75,9 +75,10 @@ When changing settings:
   `js/presets.js`. Never remove entries.
 - **Adding a setting or a wave:** old links keep working (the new setting
   gets its default), but links can't carry it until there is a new link
-  version in `js/share.js` with its own frozen tables. Keep reading version
-  1 as it is. The share-link tests pin version 1 links and fail when a new
-  setting has no link version.
+  version in `js/share.js` with its own frozen tables. Keep reading every
+  older version as it is. The share-link tests pin links of each version and
+  fail when a new setting has no link version. Version 2 added Cortex and
+  Legion commander XP sharing.
 
 ## Common changes
 

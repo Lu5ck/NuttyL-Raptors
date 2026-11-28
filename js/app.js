@@ -955,6 +955,8 @@ function economySection() {
         ),
         choiceCheckbox('extraEco', ECO_EXTRAS, 't4'),
         choiceCheckbox('extraEco', ECO_EXTRAS, 'upgradable'),
+        checkbox('isCorComXp'),
+        checkbox('isLegComXp'),
         checkbox('isCrossFactionT2')
     );
 }
