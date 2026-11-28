@@ -321,9 +321,9 @@ export const DEFAULT_CONFIGURATION = {
     t3AideCap: 1,
     isCrossFactionT2: true,
     enabledMilitaryTiers: 'T3',
-    isDefencesT4: true,
+    isDefencesT4: false,
     isRFLRPCRebalance: true,
-    isRFLRPCT4: true,
+    isRFLRPCT4: false,
     unitLauncher: 'v1',
     isTumbleweedLauncher: false,
     isMegaNuke: false,
@@ -337,7 +337,8 @@ export const PRESETS = [
     {
         id: 'normal',
         name: 'Normal',
-        description: '1.3× queen and raptor HP, 1× income, no extra waves, T3 unit launcher v1',
+        description:
+            '1.3× queen and raptor HP, 1× income, T3 unit launcher v1; no extra waves, T4 defences or T4 RFLRPC',
         configuration: {
             queenHpMult: 1.3,
             raptorHpMult: 1.3,
@@ -347,6 +348,8 @@ export const PRESETS = [
             t3AideCap: 1,
             waves: [],
             unitLauncher: 'v1',
+            isDefencesT4: false,
+            isRFLRPCT4: false,
         },
     },
 ];
