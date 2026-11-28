@@ -6,6 +6,7 @@ import {
     BASE_COMMANDS,
     BASE_TWEAKS,
     COMMAND_PREFIX_RESERVE,
+    ECO_EXTRAS,
     DEFAULT_LUA_PRIORITY,
     EFFECTS_REDUCTION,
     LUA_PRIORITIES,
@@ -108,6 +109,9 @@ export function getMappedData(config) {
     const launcher = UNIT_LAUNCHERS[config.unitLauncher];
     if (launcher) tweakdefs.push(launcher.tweakdefs);
 
+    const eco = ECO_EXTRAS[config.extraEco];
+    if (eco) tweakdefs.push(eco.tweakdefs);
+
     for (const [key, toggle] of Object.entries(TOGGLES)) {
         if (!config[key]) continue;
         if (toggle.tweakdefs) tweakdefs.push(toggle.tweakdefs);
@@ -138,6 +142,7 @@ export function allLuaPaths() {
         ...Object.values(EFFECTS_REDUCTION),
         ...Object.values(TOGGLES).flatMap((t) => [t.tweakdefs, t.tweakunits]),
         ...Object.values(UNIT_LAUNCHERS).map((l) => l.tweakdefs),
+        ...Object.values(ECO_EXTRAS).map((e) => e.tweakdefs),
     ];
     return [...new Set(refs.filter(Boolean).map(cleanLuaPath))];
 }

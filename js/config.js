@@ -152,6 +152,22 @@ export const UNIT_LAUNCHERS = {
     },
 };
 
+/** Extra economy: at most one, since both create the same T4 buildings */
+export const ECO_EXTRAS = {
+    t4: {
+        label: 'T4 eco',
+        description:
+            'T4 fusion reactors and energy converters for T2 constructors and T3 aides; T4 is non-explosive',
+        tweakdefs: 'lua/eco-t4.lua',
+    },
+    upgradable: {
+        label: 'Upgradable eco',
+        description:
+            'Fusion reactors and energy converters upgrade in place by building the next tier on top, up to T4; T4 is non-explosive',
+        tweakdefs: 'lua/upgradable-eco.lua',
+    },
+};
+
 /** On/off options and the Lua file each one adds */
 export const TOGGLES = {
     isCrossFactionT2: {
@@ -311,7 +327,7 @@ export const DEFAULT_CONFIGURATION = {
     gameMap: 'Full Metal Plate (12P)',
     start: 'No rush',
     lobbyName: '',
-    queenCount: 12,
+    queenCount: 20,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
     waves: [],
@@ -319,6 +335,7 @@ export const DEFAULT_CONFIGURATION = {
     buildPowerMult: 1,
     buildDistMult: 1.5,
     t3AideCap: 1,
+    extraEco: 'none',
     isCrossFactionT2: true,
     enabledMilitaryTiers: 'T3',
     isDefencesT4: false,
@@ -334,6 +351,7 @@ export const DEFAULT_CONFIGURATION = {
 
 /** The Normal preset; the other presets change only what they list */
 const NORMAL = {
+    queenCount: 20,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
     incomeMult: 1,
@@ -351,20 +369,25 @@ export const PRESETS = [
     {
         id: 'very-easy',
         name: 'Very Easy',
-        description: 'Normal with 0.7× raptor HP and 1× queen HP',
-        configuration: { ...NORMAL, raptorHpMult: 0.7, queenHpMult: 1 },
+        description: 'Normal with 6 queens, 0.7× raptor HP and 1× queen HP',
+        configuration: {
+            ...NORMAL,
+            queenCount: 6,
+            raptorHpMult: 0.7,
+            queenHpMult: 1,
+        },
     },
     {
         id: 'easy',
         name: 'Easy',
-        description: 'Normal with 1× raptor HP',
-        configuration: { ...NORMAL, raptorHpMult: 1 },
+        description: 'Normal with 8 queens and 1× raptor HP',
+        configuration: { ...NORMAL, queenCount: 8, raptorHpMult: 1 },
     },
     {
         id: 'normal',
         name: 'Normal',
         description:
-            '1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
+            '20 queens, 1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
         configuration: NORMAL,
     },
     {
@@ -374,8 +397,8 @@ export const PRESETS = [
         configuration: { ...NORMAL, raptorHpMult: 2, queenHpMult: 2 },
     },
     {
-        id: 'challenge-hard',
-        name: 'Challenge Hard',
+        id: 'very-hard',
+        name: 'Very Hard',
         description: 'Hard with the five Mini Bosses waves',
         configuration: {
             ...NORMAL,
@@ -497,6 +520,9 @@ export const LUA_PRIORITIES = {
     'lua/mega-nuke.lua': 5,
     'lua/cross-faction-t2.lua': 7,
     'lua/lrpc-rebalance.lua': 7,
+    // Add build options to the T3 aides builders-t3 creates
+    'lua/eco-t4.lua': 9,
+    'lua/upgradable-eco.lua': 9,
     'lua/rflrpc-rebalance.lua': 10,
     'lua/rflrpc-t4.lua': 11,
     'lua/air-rework-t4.lua': 12,

@@ -1,6 +1,7 @@
 import {
     DEFAULT_CONFIGURATION,
     DEFAULT_REF,
+    ECO_EXTRAS,
     EFFECTS_REDUCTION,
     MAPS,
     MILITARY_TIERS,
@@ -78,6 +79,9 @@ function sanitize(raw) {
     }
     if (raw.unitLauncher === 'none' || has(UNIT_LAUNCHERS, raw.unitLauncher)) {
         config.unitLauncher = raw.unitLauncher;
+    }
+    if (raw.extraEco === 'none' || has(ECO_EXTRAS, raw.extraEco)) {
+        config.extraEco = raw.extraEco;
     }
     if (typeof raw.lobbyName === 'string') config.lobbyName = raw.lobbyName.slice(0, 120);
     if (Array.isArray(raw.waves)) {
@@ -266,15 +270,15 @@ function checkbox(key) {
     );
 }
 
-function launcherCheckbox(id) {
-    const launcher = UNIT_LAUNCHERS[id];
+/** One of a set of checkboxes where ticking one unticks the others */
+function choiceCheckbox(key, choices, id) {
+    const choice = choices[id];
     const input = h('input', {
         type: 'checkbox',
-        onchange: () =>
-            setConfig({ unitLauncher: input.checked ? id : 'none' }, { syncInputs: true }),
+        onchange: () => setConfig({ [key]: input.checked ? id : 'none' }, { syncInputs: true }),
     });
     const sync = () => {
-        input.checked = config.unitLauncher === id;
+        input.checked = config[key] === id;
     };
     sync();
     syncers.push(sync);
@@ -282,8 +286,8 @@ function launcherCheckbox(id) {
         'label',
         { class: 'check' },
         input,
-        h('span', { class: 'check-label', text: launcher.label }),
-        h('span', { class: 'check-description', text: launcher.description })
+        h('span', { class: 'check-label', text: choice.label }),
+        h('span', { class: 'check-description', text: choice.description })
     );
 }
 
@@ -521,6 +525,8 @@ function economySection() {
             numberField('buildDistMult', 'Build distance multiplier', 'How far you can build, compared with vanilla (0.5–10)'),
             numberField('t3AideCap', 'T3 aide cap', 'Ground and air T3 aides per player (1–100)')
         ),
+        choiceCheckbox('extraEco', ECO_EXTRAS, 't4'),
+        choiceCheckbox('extraEco', ECO_EXTRAS, 'upgradable'),
         checkbox('isCrossFactionT2')
     );
 }
@@ -544,8 +550,8 @@ function militarySection() {
         checkbox('isDefencesT4'),
         checkbox('isRFLRPCRebalance'),
         checkbox('isRFLRPCT4'),
-        launcherCheckbox('v1'),
-        launcherCheckbox('v2'),
+        choiceCheckbox('unitLauncher', UNIT_LAUNCHERS, 'v1'),
+        choiceCheckbox('unitLauncher', UNIT_LAUNCHERS, 'v2'),
         checkbox('isTumbleweedLauncher')
     );
 }
