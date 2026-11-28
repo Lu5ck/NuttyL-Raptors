@@ -242,8 +242,20 @@ if UnitDefs.cormandot4 then
 
 	-- BAR took the Epic Commando off the Cortex T3 Gantry and Underwater
 	-- Gantry on 2026-10-04 (#9464), leaving these launchers with no builder.
-	-- Both gantries build it again, as they did before.
-	for _, gantryName in ipairs({ 'corgant', 'corgantuw' }) do
+	-- Every faction's T3 gantry and underwater gantry builds it now, and so
+	-- do the taxed gantries builders-t3 copies from them (whichever loads
+	-- first: a copy made later takes it from its gantry).
+	for _, gantryName in ipairs({
+		'armshltx',
+		'armshltx_taxed',
+		'armshltxuw',
+		'corgant',
+		'corgant_taxed',
+		'corgantuw',
+		'leggant',
+		'leggant_taxed',
+		'leggantuw',
+	}) do
 		local gantry = UnitDefs[gantryName]
 		if gantry then
 			gantry.buildoptions = gantry.buildoptions or {}
@@ -260,6 +272,6 @@ if UnitDefs.cormandot4 then
 	end
 end
 
--- This code adds new build options to the “Epic Commando” unit from the Cortex Faction, built at the Cortex T3 Gantry and Underwater Gantry.
+-- This code adds new build options to the “Epic Commando” unit from the Cortex Faction, built at every faction's T3 Gantry, Underwater Gantry and taxed Gantry.
 --The build options currently include 18 new unit launchers.
 --Many T3 units and 9 launchers for T1-3 random units for each faction.
