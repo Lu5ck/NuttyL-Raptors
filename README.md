@@ -5,3 +5,7 @@ Nutty Loser Raptors is an fork of [NuttyB](https://github.com/Backbash/NuttyB-Ra
 ## 🎮 How to play
 
 Go to the [configurator](https://lu5ck.github.io/NuttyL-Raptors/) page, pick your desired tweaks and copy the commands generated. Next, host a new lobby and paste the commands into its chat. All set!
+
+## 📜 License
+
+[MIT](LICENSE), like [NuttyB](https://github.com/Backbash/NuttyB-Raptors) and the Lua of [NuttyB CE](https://github.com/nuttyb-community/nuttyb). Some unit and weapon definitions in `lua/` are copied from [Beyond All Reason](https://github.com/beyond-all-reason/Beyond-All-Reason) and stay under its GPL-2.0-or-later license.
