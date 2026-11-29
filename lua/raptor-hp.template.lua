@@ -85,7 +85,7 @@ do
             and unitDef.health
         then
             unitDef.metalcost =
-                math.floor(unitDef.health * 0.7 / TPL_HP_MULTIPLIER)
+                math.floor(unitDef.health * 0.75 / TPL_HP_MULTIPLIER)
         end
     end
 end
