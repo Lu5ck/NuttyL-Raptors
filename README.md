@@ -105,6 +105,7 @@ Then open <http://localhost:8000>.
 
 ## License
 
-AGPL-3.0, like the rest of NuttyL Raptors. Command generation is adapted
-from the [NuttyB CE Configurator](https://github.com/nuttyb-community/nuttyb)
-under the Apache License 2.0; see `NOTICE`.
+AGPL-3.0. The Lua it loads from the main branch is MIT. Command generation
+is adapted from the
+[NuttyB CE Configurator](https://github.com/nuttyb-community/nuttyb) under the
+Apache License 2.0; see `NOTICE`.
