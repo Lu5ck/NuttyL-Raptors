@@ -1,5 +1,6 @@
 // Base64URL without padding, over the UTF-8 bytes of the text.
 // This is the format BAR expects for tweakdefs and tweakunits.
+// Adapted from the NuttyB CE Configurator (Apache License 2.0); see NOTICE.
 
 export function encode(text) {
     const bytes = new TextEncoder().encode(text);

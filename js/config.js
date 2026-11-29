@@ -1,5 +1,6 @@
 // What the configurator offers, and which lobby commands and Lua files each
 // choice produces. Lua paths are relative to the root of the main branch.
+// Adapted from the NuttyB CE Configurator (Apache License 2.0); see NOTICE.
 
 export const REPOSITORY = 'Lu5ck/NuttyL-Raptors';
 export const DEFAULT_REF = 'main';
