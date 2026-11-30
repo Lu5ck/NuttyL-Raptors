@@ -37,6 +37,29 @@ export const RENAMED_SETTINGS = {
     isT3UnitLauncher: { to: 'unitLauncher', values: { true: 'v2', false: 'none' } },
 };
 
+/**
+ * Waves that settings saved before them get switched on, with the version of
+ * each format that first knew them: share links, export files and browser
+ * storage. Before such a wave existed the game spawned its raptors by itself,
+ * so older settings had them.
+ */
+export const WAVES_ON_BEFORE = {
+    'apex-tentacles-v2': { share: 3, file: 2, storage: 2 },
+};
+
+/** The browser storage format; older stored settings get WAVES_ON_BEFORE */
+export const STORAGE_FORMAT = 2;
+
+/** `waves` with the WAVES_ON_BEFORE waves that settings this old had */
+export function addWavesOnBefore(waves, format, version) {
+    if (!Array.isArray(waves)) return waves;
+    const list = [...waves];
+    for (const [id, since] of Object.entries(WAVES_ON_BEFORE)) {
+        if (version < since[format] && !list.includes(id)) list.push(id);
+    }
+    return list;
+}
+
 /** Old wave id → current wave id */
 export const RENAMED_WAVES = {
     // Wave files merged into one file per family
@@ -237,7 +260,7 @@ export function presetFile(presets) {
     return `${JSON.stringify(
         {
             type: PRESET_FILE_TYPE,
-            version: 1,
+            version: 2,
             presets: presets.map((p) => ({ name: p.name, configuration: presetSettings(p.configuration) })),
         },
         null,
@@ -262,11 +285,16 @@ export function parsePresetFile(text) {
     if (!list || data.type !== PRESET_FILE_TYPE) {
         throw new Error("That file isn't a NuttyL Raptors preset file.");
     }
+    const version = Number.isInteger(data.version) ? data.version : 1;
     const presets = [];
     for (const item of list.slice(0, MAX_USER_PRESETS)) {
         const name = cleanPresetName(item?.name);
         if (!name || !item.configuration || typeof item.configuration !== 'object') continue;
-        const { settings, notes } = checkPresetSettings(item.configuration);
+        const configuration = {
+            ...item.configuration,
+            waves: addWavesOnBefore(item.configuration.waves, 'file', version),
+        };
+        const { settings, notes } = checkPresetSettings(configuration);
         presets.push({ name, configuration: settings, notes });
     }
     if (presets.length === 0) throw new Error('That file has no presets in it.');

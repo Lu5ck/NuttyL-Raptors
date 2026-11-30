@@ -299,6 +299,15 @@ export const WAVES = [
         ],
     },
     {
+        id: 'apex-tentacles-v2',
+        name: 'Apex v2 tentacles',
+        description: "BAR's high-trajectory Apex tentacles, on BAR's stats. They strike anywhere on the map.",
+        windows: [
+            { label: 'Basic', from: 60 },
+            { label: 'Acid, EMP, brood', from: 75 },
+        ],
+    },
+    {
         id: 'mini-queen',
         name: 'Queenlings',
         description: 'Three mini-queens that take turns',
@@ -362,7 +371,7 @@ export const DEFAULT_CONFIGURATION = {
     queenCount: 12,
     queenHpMult: 1.3,
     raptorHpMult: 1.3,
-    waves: [],
+    waves: ['apex-tentacles-v2'],
     incomeMult: 1,
     buildPowerMult: 1,
     buildDistMult: 1.5,
@@ -392,7 +401,7 @@ const NORMAL = {
     buildPowerMult: 1,
     buildDistMult: 1.5,
     t3AideCap: 1,
-    waves: [],
+    waves: ['apex-tentacles-v2'],
     unitLauncher: 'v1',
     isDefencesT4: false,
     isRFLRPCT4: false,
@@ -405,7 +414,7 @@ const VERY_HARD = {
     queenCount: 30,
     raptorHpMult: 2,
     queenHpMult: 2,
-    waves: MINI_BOSSES_WAVES,
+    waves: [...MINI_BOSSES_WAVES, 'apex-tentacles-v2'],
 };
 
 /** A preset sets only the values it lists and leaves the rest alone */
@@ -413,30 +422,32 @@ export const PRESETS = [
     {
         id: 'very-easy',
         name: 'Very Easy',
-        description: 'Normal with 6 queens and 0.7× raptor and queen HP',
+        description: 'Normal with 6 queens, 0.7× raptor and queen HP and no Apex v2 tentacles',
         configuration: {
             ...NORMAL,
             queenCount: 6,
             raptorHpMult: 0.7,
             queenHpMult: 0.7,
+            waves: [],
         },
     },
     {
         id: 'easy',
         name: 'Easy',
-        description: 'Normal with 8 queens and 1× raptor and queen HP',
+        description: 'Normal with 8 queens, 1× raptor and queen HP and no Apex v2 tentacles',
         configuration: {
             ...NORMAL,
             queenCount: 8,
             raptorHpMult: 1,
             queenHpMult: 1,
+            waves: [],
         },
     },
     {
         id: 'normal',
         name: 'Normal',
         description:
-            '12 queens, 1.3× raptor and queen HP, 1× income. No extra waves, T4 defences or T4 RFLRPC.',
+            '12 queens, 1.3× raptor and queen HP, 1× income and the Apex v2 tentacles. No T4 defences or T4 RFLRPC.',
         configuration: NORMAL,
     },
     {
@@ -465,7 +476,7 @@ export const PRESETS = [
             queenCount: 100,
             // In the order the waves are listed on the page
             waves: WAVES.map((w) => w.id).filter((id) =>
-                [...MINI_BOSSES_WAVES, 'hive-assault-basic', 'land-swarmer-t3', 'evolved-motort4'].includes(id)
+                [...MINI_BOSSES_WAVES, 'apex-tentacles-v2', 'hive-assault-basic', 'land-swarmer-t3', 'evolved-motort4'].includes(id)
             ),
         },
     },

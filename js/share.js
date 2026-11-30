@@ -7,9 +7,9 @@
 // same checks as imported files (checkPresetSettings).
 
 import { decodeBytes, encodeBytes } from './encode.js';
-import { checkPresetSettings, cleanPresetName } from './presets.js';
+import { addWavesOnBefore, checkPresetSettings, cleanPresetName } from './presets.js';
 
-export const SHARE_VERSION = 2;
+export const SHARE_VERSION = 3;
 
 /** Version 1, frozen: the order of each list is part of the format */
 const V1 = {
@@ -52,10 +52,16 @@ const V2 = {
     toggles: [...V1.toggles, 'isCorComXp', 'isLegComXp'],
 };
 
-/** Every version links may carry; the newest writes new links */
-const VERSIONS = { 1: V1, 2: V2 };
+/** Version 3, frozen: version 2 plus the Apex v2 tentacles wave */
+const V3 = {
+    ...V2,
+    waves: [...V2.waves, 'apex-tentacles-v2'],
+};
 
-// Byte layout, the same in versions 1 and 2:
+/** Every version links may carry; the newest writes new links */
+const VERSIONS = { 1: V1, 2: V2, 3: V3 };
+
+// Byte layout, the same in versions 1 to 3:
 //  0      version
 //  1      queen count
 //  2-11   the five multipliers, hundredths, big-endian
@@ -119,7 +125,11 @@ export function readShareCode(code) {
         raw[key] = u16(2 + i * 2) / 100;
     });
     const waves = u16(13);
-    raw.waves = T.waves.filter((_id, i) => waves & (1 << i));
+    raw.waves = addWavesOnBefore(
+        T.waves.filter((_id, i) => waves & (1 << i)),
+        'share',
+        version
+    );
     const toggles = u16(15);
     T.toggles.forEach((key, i) => {
         raw[key] = Boolean(toggles & (1 << i));

@@ -20,6 +20,7 @@ import {
     getDefaultLobbyNameTag,
 } from './generator.js';
 import {
+    addWavesOnBefore,
     checkPresetSettings,
     cleanPresetName,
     describePreset,
@@ -31,6 +32,7 @@ import {
     presetFile,
     presetSettings,
     sanitizeConfiguration,
+    STORAGE_FORMAT,
 } from './presets.js';
 import { formatWindow, resolveWindow } from './schedule.js';
 import { readShareCode, shareCodeFromHash, shareLink } from './share.js';
@@ -86,6 +88,31 @@ function writeStorage(key, value) {
         return true;
     } catch {
         return false;
+    }
+}
+
+// Settings stored before a wave in WAVES_ON_BEFORE existed get it switched
+// on, once: the stored format number says which waves they already know
+const FORMAT_KEY = 'nuttyl-configurator-format';
+{
+    const format = Number(readStorage(FORMAT_KEY)) || 1;
+    if (format < STORAGE_FORMAT) {
+        const withWaves = (settings) =>
+            settings && typeof settings === 'object' && Array.isArray(settings.waves)
+                ? { ...settings, waves: addWavesOnBefore(settings.waves, 'storage', format) }
+                : settings;
+        const stored = readStorage(STORAGE_KEY);
+        if (stored) writeStorage(STORAGE_KEY, withWaves(stored));
+        const presets = readStorage(PRESETS_KEY);
+        if (Array.isArray(presets)) {
+            writeStorage(
+                PRESETS_KEY,
+                presets.map((preset) => (preset ? { ...preset, configuration: withWaves(preset.configuration) } : preset))
+            );
+        }
+        const selection = readStorage(SELECTION_KEY);
+        if (selection?.lastCustom) writeStorage(SELECTION_KEY, { ...selection, lastCustom: withWaves(selection.lastCustom) });
+        writeStorage(FORMAT_KEY, STORAGE_FORMAT);
     }
 }
 
