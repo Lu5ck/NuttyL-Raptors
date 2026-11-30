@@ -132,8 +132,10 @@ h2 {
     margin: 0 auto;
     padding: 12px 16px;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 8px 16px;
 }
 
 .brand {
@@ -156,6 +158,18 @@ h2 {
 
 .topbar-link {
     font-size: 0.9rem;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* Auto follows the system setting; Light and Dark set data-theme */
+.theme-switch label {
+    flex: none;
+    padding: 3px 10px;
 }
 
 /* ── Layout ──────────────────────────────────────────── */
