@@ -1,5 +1,5 @@
 -- MainDefs
--- NuttyB v1.52b Def Main
+-- NuttyB v1.53 Def Main
 -- Authors: ChrispyNut, BackBash
 -- https://github.com/nuttyb-community/nuttyb
 
