@@ -158,15 +158,10 @@ do
                 end
             end
         end
-        local spring = Spring
-        local getModOptions = spring and spring.GetModOptions
-        if getModOptions then
-            pcall(function()
-                spring.GetModOptions = function(...)
-                    pcall(apply)
-                    return getModOptions(...)
-                end
-            end)
+        local getModOptions = Spring.GetModOptions
+        Spring.GetModOptions = function(...)
+            apply()
+            return getModOptions(...)
         end
     end
 
