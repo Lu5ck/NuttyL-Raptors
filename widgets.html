@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>NuttyL Raptors Widgets</title>
+        <meta
+            name="description"
+            content="Useful Beyond All Reason widgets for NuttyL Raptors games, linked to their authors' repositories."
+        />
+        <link
+            rel="icon"
+            href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23159a63'/%3E%3Cpath d='M9 24 15 8M14 25l6-16M19 26l5-13' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+        />
+        <script>
+            // The saved colour theme, applied before the page draws
+            try {
+                const theme = localStorage.getItem('nuttyl-configurator-theme');
+                if (theme === 'light' || theme === 'dark') {
+                    document.documentElement.dataset.theme = theme;
+                }
+            } catch {}
+        </script>
+        <link rel="stylesheet" href="css/style.css" />
+        <script type="module" src="js/widgets.js"></script>
+    </head>
+        <body>
+        <header class="topbar">
+            <div class="topbar-inner">
+                <a class="brand" href="./">
+                    <span class="brand-mark" aria-hidden="true"></span>
+                    NuttyL Raptors
+                </a>
+                <nav class="topbar-nav" aria-label="Pages">
+                    <a href="./">Configurator</a>
+                    <a href="widgets.html" aria-current="page">Widgets</a>
+                </nav>
+                <div class="topbar-actions">
+                    <fieldset class="segmented theme-switch">
+                        <legend>Colour theme</legend>
+                        <label
+                            ><input type="radio" name="theme" value="auto" checked />Auto</label
+                        >
+                        <label
+                            ><input type="radio" name="theme" value="light" />Light</label
+                        >
+                        <label
+                            ><input type="radio" name="theme" value="dark" />Dark</label
+                        >
+                    </fieldset>
+                    <a
+                        class="topbar-link"
+                        href="https://github.com/Lu5ck/NuttyL-Raptors"
+                        >GitHub</a
+                    >
+                </div>
+            </div>
+        </header>
+
+        <main class="page">
+            <div>
+                <h1>Widgets</h1>
+                <p class="lede">
+                    Widgets that help in NuttyL Raptors games. Each link goes
+                    to the author's own repository, where you can download
+                    the widget.
+                </p>
+            </div>
+
+            <section class="card install">
+                <h2>Installing a widget</h2>
+                <ol>
+                    <li>
+                        In the BAR launcher, choose
+                        <strong>Open Install Directory</strong>.
+                    </li>
+                    <li>
+                        Put the widget's <code>.lua</code> file in the
+                        <code>LuaUI/Widgets</code> folder there. Create the
+                        <code>Widgets</code> folder if it isn't there yet.
+                    </li>
+                    <li>
+                        In game, open <strong>Settings → Custom → Widgets</strong>
+                        and turn the widget on.
+                    </li>
+                </ol>
+                <p class="field-hint">
+                    To download a file from GitHub, open it and use the
+                    download button (Download raw file) above its contents.
+                </p>
+            </section>
+
+            <h2 class="section-title">Widgets</h2>
+            <div class="widget-grid" id="widget-list"></div>
+
+            <div>
+                <h2 class="section-title">Widgets that need a patch</h2>
+                <p class="lede">
+                    These may not be shared, so download each one from its
+                    author first. This page then applies Lu5ck's patch to it
+                    in your browser, and you save the result.
+                </p>
+            </div>
+            <div class="widget-grid wide" id="patched-list"></div>
+        </main>
+
+        <footer class="footer page-footer">
+            <p>
+                Every widget belongs to its authors; this page only links to
+                their repositories. The patches come from
+                <a href="https://github.com/Lu5ck/BAR-Widgets">Lu5ck/BAR-Widgets</a>.
+            </p>
+        </footer>
+        <noscript>
+            <p class="noscript">This page needs JavaScript.</p>
+        </noscript>
+    </body>
+</html>

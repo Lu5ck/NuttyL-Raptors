@@ -36,6 +36,8 @@ import {
 } from './presets.js';
 import { formatWindow, resolveWindow } from './schedule.js';
 import { readShareCode, shareCodeFromHash, shareLink } from './share.js';
+import { h } from './dom.js';
+import { setUpThemeSwitch } from './theme.js';
 
 const STORAGE_KEY = 'nuttyl-configurator';
 /** Right edge of the wave timeline, in anger */
@@ -45,25 +47,6 @@ const TIMELINE_TICKS = [0, 50, 100, 150, 200];
 const ref = new URLSearchParams(location.search).get('ref') || DEFAULT_REF;
 const encodePath = (path) => path.split('/').map(encodeURIComponent).join('/');
 const RAW_BASE = `https://raw.githubusercontent.com/${REPOSITORY}/${encodePath(ref)}/`;
-
-// ── Small DOM helper ─────────────────────────────────────
-
-function h(tag, props = {}, ...children) {
-    const el = document.createElement(tag);
-    for (const [key, value] of Object.entries(props)) {
-        if (value === undefined || value === null || value === false) continue;
-        if (key === 'class') el.className = value;
-        else if (key === 'text') el.textContent = value;
-        else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
-        else if (key in el && typeof value !== 'string') el[key] = value;
-        else el.setAttribute(key, value === true ? '' : value);
-    }
-    for (const child of children.flat()) {
-        if (child === null || child === undefined || child === false) continue;
-        el.append(child instanceof Node ? child : document.createTextNode(child));
-    }
-    return el;
-}
 
 let idCounter = 0;
 const uid = (prefix) => `${prefix}-${++idCounter}`;
@@ -1293,40 +1276,6 @@ async function loadLua() {
         loadState = { status: 'ready' };
     }
     refreshCommands();
-}
-
-// ── Colour theme ─────────────────────────────────────────
-// Auto follows the system setting; Light and Dark override it. The choice is
-// kept in this browser only, and index.html applies it before the page draws.
-
-const THEME_KEY = 'nuttyl-configurator-theme';
-
-function applyTheme(theme) {
-    if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
-    else delete document.documentElement.dataset.theme;
-}
-
-function setUpThemeSwitch() {
-    let theme = 'auto';
-    try {
-        const saved = localStorage.getItem(THEME_KEY);
-        if (saved === 'light' || saved === 'dark') theme = saved;
-    } catch {
-        // Storage blocked: the switch still works for this visit
-    }
-    applyTheme(theme);
-    for (const input of document.querySelectorAll('input[name="theme"]')) {
-        input.checked = input.value === theme;
-        input.addEventListener('change', () => {
-            applyTheme(input.value);
-            try {
-                if (input.value === 'auto') localStorage.removeItem(THEME_KEY);
-                else localStorage.setItem(THEME_KEY, input.value);
-            } catch {
-                // Not saved; it still applies until the page is closed
-            }
-        });
-    }
 }
 
 function start() {

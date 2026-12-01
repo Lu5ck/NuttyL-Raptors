@@ -32,16 +32,33 @@ the `/ (root)` folder. There is no build step: the files here are the site.
   `CHOBBY_*` values in `js/config.js`.
 - Settings are remembered in the browser.
 
-| File               | Holds                                                    |
-| ------------------ | -------------------------------------------------------- |
-| `js/config.js`     | Every option, wave, preset, lobby command and load order |
-| `js/generator.js`  | Builds the commands and packs the Lua into slots         |
-| `js/minify.js`     | Strips comments and spaces from Lua                      |
-| `js/encode.js`     | Base64URL encoding                                       |
-| `js/schedule.js`   | Wave anger windows for the timeline                      |
-| `js/presets.js`    | Preset matching, checks, and the export file format      |
-| `js/share.js`      | The share link format                                    |
-| `js/app.js`        | The page itself                                          |
+| File              | Holds                                                    |
+| ----------------- | -------------------------------------------------------- |
+| `js/config.js`    | Every option, wave, preset, lobby command and load order |
+| `js/generator.js` | Builds the commands and packs the Lua into slots         |
+| `js/minify.js`    | Strips comments and spaces from Lua                      |
+| `js/encode.js`    | Base64URL encoding                                       |
+| `js/schedule.js`  | Wave anger windows for the timeline                      |
+| `js/presets.js`   | Preset matching, checks, and the export file format      |
+| `js/share.js`     | The share link format                                    |
+| `js/app.js`       | The configurator page itself                             |
+| `js/widgets.js`   | The widgets page: its list and the patch tool            |
+| `js/patch.js`     | Applies a unified diff (`.patch` file) to a text file    |
+| `js/theme.js`     | The Auto / Light / Dark switch                           |
+| `js/dom.js`       | The small element helper both pages use                  |
+
+## Widgets page
+
+`widgets.html` lists useful widgets and links each one to its author's
+repository; the page never hosts or downloads a widget. To add one, add an
+entry to `WIDGETS` in `js/widgets.js` with its repository, folder and file.
+
+Widgets whose authors don't allow redistribution go in `PATCHED_WIDGETS`
+instead. The player downloads the original from its author and chooses it on
+the page, which checks it is the right widget, fetches the patch from
+`patchRepo` (a `git diff` style `.patch` file) and applies it in the browser.
+The player then saves the result. If a patch no longer fits the author's
+current file, the page says so; update the patch in its repository.
 
 ## Presets
 
